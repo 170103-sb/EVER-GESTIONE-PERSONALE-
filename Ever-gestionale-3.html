@@ -1,0 +1,2109 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Ever — Gestione Personale</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d1117; --surface:#161b26; --surface2:#1e2535; --border:#2a3146;
+  --accent:#10b981; --accent-glow:#10b98120;
+  --text:#e2e8f0; --text2:#7c8db0;
+  --red:#f87171; --yellow:#fbbf24; --orange:#fb923c; --purple:#a78bfa; --green:#34d399;
+  --radius:12px; --shadow:0 8px 32px rgba(0,0,0,0.5);
+  --sidebar:220px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* ── LOGIN ── */
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 20% 60%,#1a2a5a 0%,#0d1117 65%)}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:20px;
+  padding:44px 36px;width:min(380px,92vw);box-shadow:var(--shadow)}
+.login-brand{font-size:32px;font-weight:700;letter-spacing:-1px;margin-bottom:4px}
+.login-brand span{color:var(--accent)}
+.login-sub{color:var(--text2);font-size:13px;margin-bottom:28px}
+.form-group{margin-bottom:18px}
+.form-group label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.form-group input,.form-group select,.form-group textarea{
+  width:100%;padding:11px 14px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);font-size:15px;font-family:inherit;outline:none;transition:border-color .2s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--accent)}
+.form-group textarea{resize:vertical;min-height:80px;line-height:1.5}
+.btn{padding:11px 20px;border:none;border-radius:8px;font-family:inherit;font-weight:600;
+  font-size:14px;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#059669;transform:translateY(-1px)}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:#f8717118;color:var(--red);border:1px solid #f8717140}
+.btn-danger:hover{background:#f8717130}
+.btn-sm{padding:6px 12px;font-size:12px;border-radius:6px}
+.btn-full{width:100%;justify-content:center}
+.err{color:var(--red);font-size:13px;margin-top:10px;text-align:center}
+
+/* ── LAYOUT ── */
+#app{display:none;min-height:100vh}
+.sidebar{position:fixed;left:0;top:0;width:var(--sidebar);height:100vh;
+  background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;z-index:200;transition:transform .3s}
+.sidebar-brand{padding:22px 18px;border-bottom:1px solid var(--border)}
+.brand-name{font-size:22px;font-weight:700;letter-spacing:-1px}
+.brand-name span{color:var(--accent)}
+.brand-sub{font-size:11px;color:var(--text2);margin-top:2px}
+nav{padding:8px 0;flex:1;overflow-y:auto}
+.nav-item{padding:11px 18px;cursor:pointer;display:flex;align-items:center;gap:10px;
+  color:var(--text2);font-size:13px;font-weight:500;transition:all .15s;
+  border-left:3px solid transparent;border-radius:0 8px 8px 0;margin:1px 8px 1px 0}
+.nav-item:hover{color:var(--text);background:var(--surface2)}
+.nav-item.active{color:var(--accent);background:var(--accent-glow);border-left-color:var(--accent)}
+.nav-icon{font-size:16px;width:22px;text-align:center;flex-shrink:0}
+.sidebar-footer{padding:14px 18px;border-top:1px solid var(--border)}
+.user-chip{display:flex;align-items:center;gap:10px}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:var(--accent);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.user-name{font-size:13px;font-weight:600}
+.logout-link{font-size:11px;color:var(--text2);cursor:pointer;margin-top:2px}
+.logout-link:hover{color:var(--red)}
+
+/* Mobile sidebar toggle */
+.menu-toggle{display:none;position:fixed;top:14px;left:14px;z-index:300;
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:8px 10px;cursor:pointer;font-size:18px}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:#00000060;z-index:150}
+
+.main{margin-left:var(--sidebar);padding:24px;min-height:100vh}
+.page{display:none}
+.page.active{display:block}
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.page-title{font-size:20px;font-weight:700;letter-spacing:-.5px}
+.page-sub{color:var(--text2);font-size:13px;margin-top:2px}
+.page-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.card-title{font-size:14px;font-weight:600;margin-bottom:14px;color:var(--text);display:flex;align-items:center;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+
+/* ── STAT CARDS ── */
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.stat-label{font-size:11px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.stat-value{font-size:30px;font-weight:700;line-height:1}
+.stat-sub{font-size:12px;color:var(--text2);margin-top:6px}
+.stat-bar{background:var(--surface2);border-radius:3px;height:4px;margin-top:8px;overflow:hidden}
+.stat-bar-fill{height:100%;border-radius:3px;background:var(--accent);transition:width .4s}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--surface2);padding:11px 14px;text-align:left;font-weight:600;
+  color:var(--text2);font-size:11px;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+td{padding:11px 14px;border-top:1px solid var(--border);vertical-align:middle}
+tr:hover td{background:#ffffff04}
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;gap:4px}
+.b-blue{background:#3b82f620;color:var(--accent)}
+.b-green{background:#34d39920;color:var(--green)}
+.b-red{background:#f8717120;color:var(--red)}
+.b-yellow{background:#fbbf2420;color:var(--yellow)}
+.b-orange{background:#fb923c20;color:var(--orange)}
+.b-purple{background:#a78bfa20;color:var(--purple)}
+
+/* ── PRESENZE COLORS ── */
+.c-str{color:var(--red);font-weight:700}
+.c-fer{color:var(--yellow);font-weight:600}
+.c-per{color:var(--orange);font-weight:600}
+.c-mal{color:var(--purple);font-weight:600}
+.c-pre{color:var(--green);font-weight:500}
+.c-ore{color:var(--green)}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:#00000085;z-index:500;
+  display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:24px;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;box-shadow:var(--shadow)}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:18px}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ── AUTOCOMPLETE ── */
+.ac-wrap{position:relative}
+.ac-list{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--surface);
+  border:1px solid var(--border);border-radius:8px;z-index:600;max-height:200px;overflow-y:auto;box-shadow:var(--shadow)}
+.ac-item{padding:10px 14px;cursor:pointer;font-size:13px;transition:background .1s}
+.ac-item:hover{background:var(--surface2)}
+
+/* ── SEARCH ── */
+.search-input{width:100%;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);font-size:14px;font-family:inherit;outline:none;transition:border-color .2s;margin-bottom:14px}
+.search-input:focus{border-color:var(--accent)}
+
+/* ── TAGS ── */
+.tag{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;
+  background:var(--surface2);border:1px solid var(--border);border-radius:20px;font-size:12px;cursor:pointer;transition:all .15s}
+.tag:hover,.tag.active{background:var(--accent-glow);border-color:var(--accent);color:var(--accent)}
+
+/* ── ALERT ── */
+.alert{padding:11px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.alert-warn{background:#fbbf2412;border:1px solid #fbbf2440;color:var(--yellow)}
+.alert-info{background:#3b82f612;border:1px solid #3b82f640;color:var(--accent)}
+.alert-green{background:#34d39912;border:1px solid #34d39940;color:var(--green)}
+
+/* ── DASHBOARD ── */
+.scad-item{display:flex;justify-content:space-between;align-items:center;
+  padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
+.scad-gg{font-size:12px;font-weight:700}
+.gg-urg{color:var(--red)}.gg-soon{color:var(--yellow)}.gg-ok{color:var(--green)}
+
+/* ── AGENDA ── */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-head{text-align:center;font-size:11px;color:var(--text2);font-weight:600;padding:7px 0}
+.cal-day{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:7px;cursor:pointer;font-size:13px;transition:background .15s;position:relative}
+.cal-day:hover{background:var(--surface2)}
+.cal-day.today{background:var(--accent);color:#fff}
+.cal-day.has-dot::after{content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
+  width:4px;height:4px;border-radius:50%;background:var(--green)}
+.cal-day.other{color:var(--border)}
+.ev-slot{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.ev-time{font-size:11px;color:var(--text2);width:46px;flex-shrink:0;padding-top:3px;font-family:'DM Mono',monospace}
+.ev-body{flex:1;background:var(--surface2);border-left:3px solid var(--accent);border-radius:6px;padding:9px 12px;font-size:13px}
+.ev-body.ferie{border-left-color:var(--yellow)}
+.ev-body.lavoro{border-left-color:var(--green)}
+.ev-body.nota{border-left-color:var(--purple)}
+.ev-body.materiale{border-left-color:var(--orange)}
+
+/* ── MATERIALI ── */
+.mat-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px}
+.mat-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:12px}
+.mat-info{flex:1}
+.mat-nome{font-weight:700;font-size:14px}
+.mat-meta{font-size:12px;color:var(--text2);margin-top:3px}
+.mat-testo{font-size:13px;background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:12px;line-height:1.6;white-space:pre-wrap;word-break:break-word;position:relative}
+.copy-btn{position:absolute;top:8px;right:8px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;color:var(--text2);transition:all .2s}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+.copy-btn.copied{color:var(--green);border-color:var(--green)}
+.mat-footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--text2)}
+
+/* ── RICORRENZA ── */
+.ric-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;
+  background:#34d39915;color:var(--green);border:1px solid #34d39940}
+
+/* ── PRESENZE GRID ── */
+.pres-table{border-collapse:collapse;font-size:12px}
+.pres-table th,.pres-table td{border:1px solid var(--border);padding:5px 3px;text-align:center;min-width:38px}
+.pres-table .dip-col{text-align:left;padding:5px 10px;min-width:140px;position:sticky;left:0;background:var(--surface);z-index:5;font-weight:600}
+.pres-table th.dip-col{background:var(--surface2)}
+.pres-cell{cursor:pointer;border-radius:4px;transition:background .1s}
+.pres-cell:hover{background:var(--accent-glow)}
+.we-col{opacity:.5}
+
+/* ── PROGRESS ── */
+.prog{background:var(--surface2);border-radius:3px;height:5px;margin-top:5px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;transition:width .3s}
+
+/* ── CONDOMINI ── */
+.cond-card{border-radius:10px;padding:16px;margin-bottom:10px;border-left:5px solid #e2e8f0;background:var(--surface2);border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border);transition:transform .15s}
+.cond-card:hover{transform:translateX(2px)}
+.cond-card.freq-1sett{border-left-color:#f87171}
+.cond-card.freq-2mese{border-left-color:#60a5fa}
+.cond-card.freq-1mese{border-left-color:#4ade80}
+.cond-card.freq-3sett{border-left-color:#c084fc}
+.cond-card.freq-2sett{border-left-color:#e2e8f0}
+.cond-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.cond-nome{font-weight:700;font-size:14px}
+.cond-ind{font-size:12px;color:var(--text2);margin-top:2px}
+.cond-meta{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--text2);margin-top:8px;align-items:center}
+.giorno-pill{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;background:var(--surface);border:1px solid var(--border);color:var(--text)}
+.freq-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+
+/* ── FIREBASE STATUS ── */
+.fb-status{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);padding:8px 18px}
+.fb-dot{width:7px;height:7px;border-radius:50%;background:var(--border);flex-shrink:0;transition:background .3s}
+.fb-dot.online{background:var(--green)}
+.fb-dot.loading{background:var(--yellow);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+
+/* ── PRINT ── */
+@media print {
+  body { background:#fff !important; color:#000 !important; font-size:11pt; }
+  .sidebar, .menu-toggle, .sidebar-overlay, .page-actions, .btn, 
+  .modal-overlay, #login-screen, .topbar-actions { display:none !important; }
+  .main { margin-left:0 !important; padding:10px !important; }
+  .page { display:none !important; }
+  .page.print-active { display:block !important; }
+  .card { border:1px solid #ccc !important; background:#fff !important; break-inside:avoid; }
+  table { border-collapse:collapse; width:100%; font-size:9pt; }
+  th, td { border:1px solid #999 !important; padding:4px 6px !important; color:#000 !important; background:#fff !important; }
+  th { background:#e8e8e8 !important; font-weight:bold; }
+  .c-str { color:#cc0000 !important; }
+  .c-fer { color:#b8860b !important; }
+  .c-per { color:#b85c00 !important; }
+  .c-mal { color:#6a0dad !important; }
+  .c-ore { color:#155724 !important; }
+  .stat-card, .alert { break-inside:avoid; }
+  @page { margin:1.5cm; size:A4 landscape; }
+}
+
+/* ── MOBILE ── */
+@media(max-width:768px){
+  :root{--sidebar:0px}
+  .sidebar{transform:translateX(-100%);width:240px}
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-overlay.open{display:block}
+  .menu-toggle{display:flex;align-items:center}
+  .main{margin-left:0;padding:16px;padding-top:60px}
+  .grid4{grid-template-columns:1fr 1fr}
+  .grid3{grid-template-columns:1fr}
+  .grid2{grid-template-columns:1fr}
+  .form-row{grid-template-columns:1fr}
+  .page-header{flex-direction:column}
+  .page-actions{width:100%}
+  .page-actions .btn{flex:1;justify-content:center}
+  th,td{padding:8px 10px}
+}
+@media(max-width:480px){
+  .grid4{grid-template-columns:1fr 1fr}
+  .login-box{padding:28px 20px}
+}
+</style>
+</head>
+<body>
+
+<input type="file" id="excel-import-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleExcelImport(event)">
+<!-- TOGGLE MOBILE -->
+<button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+<div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-brand"><span>Ever</span></div>
+    <div class="login-sub">Gestione Personale — Accedi al tuo account</div>
+    <div class="form-group">
+      <label>Utente</label>
+      <select id="login-user">
+        <option value="">Seleziona...</option>
+        <option value="admin">Amministratore</option>
+        <option value="segretaria">Segretaria</option>
+        <option value="monica">Monica</option>
+        <option value="bruno">Bruno</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn btn-primary btn-full" onclick="doLogin()">Accedi</button>
+    <div class="err" id="login-err"></div>
+    <div style="margin-top:18px;padding:12px;background:var(--surface2);border-radius:8px;font-size:12px;color:var(--text2)">
+      <b style="color:var(--text)">Demo:</b> qualsiasi utente · password <b style="color:var(--accent)">1234</b>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-name"><span>Ever</span></div>
+      <div class="brand-sub">Gestione Personale</div>
+    </div>
+    <div class="fb-status"><div class="fb-dot loading" id="fb-dot"></div><span id="fb-txt">Connessione...</span></div>
+    <nav>
+      <div class="nav-item active" data-page="dashboard" onclick="showPage('dashboard',this)"><span class="nav-icon">📊</span><span>Dashboard</span></div>
+      <div class="nav-item" data-page="dipendenti" onclick="showPage('dipendenti',this)"><span class="nav-icon">👥</span><span>Dipendenti</span></div>
+      <div class="nav-item" data-page="presenze" onclick="showPage('presenze',this)"><span class="nav-icon">📋</span><span>Presenze</span></div>
+      <div class="nav-item" data-page="ferie" onclick="showPage('ferie',this)"><span class="nav-icon">🏖️</span><span>Ferie & Assenze</span></div>
+      <div class="nav-item" data-page="lavori" onclick="showPage('lavori',this)"><span class="nav-icon">🏢</span><span>Lavori</span></div>
+      <div class="nav-item" data-page="condomini" onclick="showPage('condomini',this)"><span class="nav-icon">🏘️</span><span>Condomini</span></div>
+      <div class="nav-item" data-page="materiali" onclick="showPage('materiali',this)"><span class="nav-icon">📦</span><span>Materiali</span></div>
+      <div class="nav-item" data-page="agenda" onclick="showPage('agenda',this)"><span class="nav-icon">📅</span><span>Agenda</span></div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-avatar" id="user-av">?</div>
+        <div>
+          <div class="user-name" id="user-nm">—</div>
+          <div class="logout-link" onclick="doLogout()">⬅ Esci</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div><div class="page-title">📊 Dashboard</div><div class="page-sub" id="db-date"></div></div>
+      </div>
+      <div class="grid4" style="margin-bottom:16px">
+        <div class="stat-card"><div class="stat-label">Dipendenti</div><div class="stat-value" style="color:var(--accent)" id="s-tot">0</div><div class="stat-sub">Attivi</div></div>
+        <div class="stat-card"><div class="stat-label">Oggi Assenti</div><div class="stat-value" style="color:var(--yellow)" id="s-ass">0</div><div class="stat-sub">Ferie/Malattia/Permesso</div></div>
+        <div class="stat-card"><div class="stat-label">Lavori Attivi</div><div class="stat-value" style="color:var(--green)" id="s-lav">0</div><div class="stat-sub">In corso</div></div>
+        <div class="stat-card"><div class="stat-label">Materiali Richiesti</div><div class="stat-value" style="color:var(--orange)" id="s-mat">0</div><div class="stat-sub">Questo mese</div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><div class="card-title">⚠️ Scadenze Lavori</div><div id="db-scad"></div></div>
+        <div class="card"><div class="card-title">🏖️ Assenze Settimana</div><div id="db-ferie"></div></div>
+      </div>
+      <!-- Agenda PRIMA (più in alto) -->
+      <div class="card" style="margin-bottom:16px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+            <div class="card-title" style="margin:0">📅 Agenda</div>
+            <div style="display:flex;gap:5px">
+              <button class="tag active" id="db-ag-btn-g" onclick="setDbAgVista('giorno',this)" style="padding:3px 10px;font-size:11px">Oggi</button>
+              <button class="tag" id="db-ag-btn-s" onclick="setDbAgVista('settimana',this)" style="padding:3px 10px;font-size:11px">Settimana</button>
+              <button class="tag" id="db-ag-btn-m" onclick="setDbAgVista('mese',this)" style="padding:3px 10px;font-size:11px">Mese</button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <button class="btn btn-secondary btn-sm" onclick="navDbAg(-1)" style="padding:4px 10px">‹</button>
+            <span id="db-ag-label" style="font-size:12px;font-weight:600;color:var(--text2)"></span>
+            <button class="btn btn-secondary btn-sm" onclick="navDbAg(1)" style="padding:4px 10px">›</button>
+          </div>
+          <div id="db-agenda"></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><div class="card-title">📦 Ultimi Materiali Richiesti</div><div id="db-mat"></div></div>
+        <div class="card"><div class="card-title">⚠️ Scadenze & Assenze</div><div id="db-scad2"></div></div>
+      </div>
+    </div>
+
+    <!-- DIPENDENTI -->
+    <div class="page" id="page-dipendenti">
+      <div class="page-header">
+        <div><div class="page-title">👥 Dipendenti</div><div class="page-sub">Anagrafica — 20 dipendenti GSP</div></div>
+        <div class="page-actions">
+          <button class="btn btn-secondary btn-sm" onclick="openM('m-import-dip')">📋 Incolla da Excel</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportDipExcel()">📊 Esporta Excel</button>
+          <button class="btn btn-secondary btn-sm" onclick="stampaPagina('dipendenti')">🖨️ Stampa PDF</button>
+          <button class="btn btn-primary btn-sm" onclick="openM('m-dip');resetDip()">＋ Aggiungi</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+        <button class="tag active" id="dip-az-tutti" onclick="setDipAz('tutti',this)">👥 Tutti</button>
+        <button class="tag" id="dip-az-ever" onclick="setDipAz('everclean',this)">🔵 Ever Clean <span id="cnt-ever" style="font-size:11px;opacity:.7"></span></button>
+        <button class="tag" id="dip-az-pulitek" onclick="setDipAz('pulitek',this)">🩵 Pulitek <span id="cnt-pulitek" style="font-size:11px;opacity:.7"></span></button>
+      </div>
+      <input class="search-input" id="dip-search-inp" placeholder="🔍 Cerca dipendente..." oninput="renderDip(this.value)">
+      <div class="table-wrap">
+        <table><thead><tr>
+          <th>Nome</th><th>Telefono</th><th>Ore Contratto</th><th>Entrata</th><th>Uscita</th><th>Tipo</th><th>Ferie Residue</th><th>Azioni</th>
+        </tr></thead><tbody id="tb-dip"></tbody></table>
+      </div>
+    </div>
+
+    <!-- PRESENZE -->
+    <div class="page" id="page-presenze">
+      <div class="page-header">
+        <div><div class="page-title">📋 Presenze</div><div class="page-sub">Clicca su una cella per inserire/modificare</div></div>
+        <div class="page-actions">
+          <select id="pr-mese" class="btn btn-secondary" style="font-family:inherit" onchange="renderPres()">
+            <option value="0">Gennaio</option><option value="1">Febbraio</option><option value="2">Marzo</option>
+            <option value="3">Aprile</option><option value="4">Maggio</option><option value="5">Giugno</option>
+            <option value="6">Luglio</option><option value="7">Agosto</option><option value="8">Settembre</option>
+            <option value="9">Ottobre</option><option value="10">Novembre</option><option value="11">Dicembre</option>
+          </select>
+          <select id="pr-anno" class="btn btn-secondary" style="font-family:inherit" onchange="renderPres()">
+            <option>2025</option><option selected>2026</option><option>2027</option>
+          </select>
+          <div style="display:flex;gap:5px">
+            <button class="tag active" id="pres-az-tutti" onclick="setPresAz('tutti',this)" style="padding:4px 10px;font-size:11px">Tutti</button>
+            <button class="tag" id="pres-az-ever" onclick="setPresAz('everclean',this)" style="padding:4px 10px;font-size:11px">🔵 Ever</button>
+            <button class="tag" id="pres-az-pulitek" onclick="setPresAz('pulitek',this)" style="padding:4px 10px;font-size:11px">🩵 Pulitek</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="openM('m-import-pres')">📋 Incolla da Excel</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportPresenzeExcel()">📊 Esporta Excel</button>
+          <button class="btn btn-primary btn-sm" onclick="stampaPagina('presenze')">🖨️ Stampa PDF</button>
+        </div>
+      </div>
+      <div class="card" style="padding:14px">
+        <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-bottom:12px">
+          <span class="c-pre">■ Presente</span>
+          <span class="c-str">■ Straordinario</span>
+          <span class="c-fer">■ Ferie</span>
+          <span class="c-per">■ Permesso</span>
+          <span class="c-mal">■ Malattia</span>
+        </div>
+        <div style="overflow-x:auto"><div id="pres-wrap"></div></div>
+      </div>
+    </div>
+
+    <!-- FERIE & ASSENZE -->
+    <div class="page" id="page-ferie">
+      <div class="page-header">
+        <div><div class="page-title">🏖️ Ferie & Assenze</div><div class="page-sub">Pianificazione e monitoraggio</div></div>
+        <div class="page-actions">
+          <button class="btn btn-secondary btn-sm" onclick="openAssenza('malattia')">💊 Malattia</button>
+          <button class="btn btn-secondary btn-sm" onclick="openAssenza('permesso')">🕐 Permesso</button>
+          <button class="btn btn-primary btn-sm" onclick="openAssenza('ferie')">＋ Ferie</button>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-title">📅 Tutte le Assenze</div>
+          <input class="search-input" placeholder="🔍 Cerca dipendente..." oninput="renderFerie(this.value)">
+          <div id="lista-ferie"></div>
+        </div>
+        <div>
+          <div class="card"><div class="card-title">👀 In Assenza Questa Settimana</div><div id="sett-ferie"></div></div>
+          <div class="card"><div class="card-title">📊 Riepilogo Mese Corrente</div><div id="riep-ferie"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LAVORI -->
+    <div class="page" id="page-lavori">
+      <div class="page-header">
+        <div><div class="page-title">🏢 Lavori & Cantieri</div><div class="page-sub">Gestione lavori e ricorrenze</div></div>
+        <div class="page-actions">
+          <button class="btn btn-secondary btn-sm" onclick="renderLav('','attivo')">Attivi</button>
+          <button class="btn btn-secondary btn-sm" onclick="renderLav()">Tutti</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportLavExcel()">📊 Excel</button>
+          <button class="btn btn-secondary btn-sm" onclick="stampaPagina('lavori')">🖨️ PDF</button>
+          <button class="btn btn-primary btn-sm" onclick="openM('m-lav');resetLav()">＋ Nuovo</button>
+        </div>
+      </div>
+      <div id="alert-lav" class="alert alert-warn"></div>
+      <input class="search-input" placeholder="🔍 Cerca per cliente, indirizzo, dipendente..." oninput="renderLav(this.value)">
+      <div class="table-wrap">
+        <table><thead><tr>
+          <th>Lavoro</th><th>Cliente</th><th>Indirizzo</th><th>Dipendenti</th><th>Prossima Data</th><th>Ricorrenza</th><th>Importo</th><th>Stato</th><th>Azioni</th>
+        </tr></thead><tbody id="tb-lav"></tbody></table>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">📖 Storico Completati</div>
+        <div id="storico-lav"></div>
+      </div>
+    </div>
+
+    <!-- MATERIALI -->
+    <div class="page" id="page-materiali">
+      <div class="page-header">
+        <div><div class="page-title">📦 Consegna Materiali</div><div class="page-sub">Richieste e riepilogo consegne</div></div>
+        <div class="page-actions">
+          <div style="display:flex;gap:5px">
+            <button class="tag active" id="mat-v-tutti" onclick="setMatVista('tutti',this)">Tutti</button>
+            <button class="tag" id="mat-v-oggi" onclick="setMatVista('oggi',this)">Oggi</button>
+            <button class="tag" id="mat-v-sett" onclick="setMatVista('settimana',this)">Settimana</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="exportMatExcel()">📊 Excel</button>
+          <button class="btn btn-secondary btn-sm" onclick="stampaMatPDF()">🖨️ PDF</button>
+          <button class="btn btn-primary btn-sm" onclick="openM('m-mat');resetMat()">＋ Nuova</button>
+        </div>
+      </div>
+      <div class="alert alert-info">💡 Incolla il messaggio WhatsApp del dipendente nel campo "Testo richiesta". Filtra per Oggi o Settimana per stampare il riepilogo consegne.</div>
+      
+      <!-- Riepilogo per data scelta -->
+      <div id="mat-riepilogo" style="margin-bottom:14px"></div>
+      
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center">
+        <input class="search-input" style="margin:0;flex:1;min-width:180px" placeholder="🔍 Cerca per dipendente, materiale, luogo..." oninput="renderMat(this.value)" id="mat-search">
+        <select class="btn btn-secondary" style="font-family:inherit" onchange="renderMat(document.getElementById('mat-search').value)" id="mat-dip-filter">
+          <option value="">Tutti i dipendenti</option>
+        </select>
+        <div style="display:flex;gap:6px">
+          <button class="tag" id="mat-f-attesa" onclick="toggleMatFilter('in-attesa',this)">⏳ In attesa</button>
+          <button class="tag" id="mat-f-cons" onclick="toggleMatFilter('consegnato',this)">✅ Consegnati</button>
+        </div>
+      </div>
+      <div id="lista-mat"></div>
+    </div>
+
+    <!-- AGENDA -->
+    <div class="page" id="page-agenda">
+      <div class="page-header">
+        <div><div class="page-title">📅 Agenda</div><div class="page-sub">Appunti e attività</div></div>
+        <div class="page-actions">
+          <div style="display:flex;gap:6px">
+            <button class="tag active" onclick="setVista('giorno',this)">Giorno</button>
+            <button class="tag" onclick="setVista('settimana',this)">Settimana</button>
+            <button class="tag" onclick="setVista('mese',this)">Mese</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="stampaPagina('agenda')">🖨️ PDF</button>
+          <button class="btn btn-primary btn-sm" onclick="openM('m-ev');resetEv()">＋ Evento</button>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+            <button class="btn btn-secondary btn-sm" onclick="navAg(-1)">‹</button>
+            <span id="ag-title" style="font-weight:600;font-size:14px"></span>
+            <button class="btn btn-secondary btn-sm" onclick="navAg(1)">›</button>
+          </div>
+          <div id="ag-content"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📌 Note per il Sostituto</div>
+          <textarea id="note-sost" placeholder="Scrivi qui tutto quello che chi ti sostituisce deve sapere..." style="width:100%;min-height:160px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;color:var(--text);font-family:inherit;font-size:13px;outline:none;resize:vertical;line-height:1.6"></textarea>
+          <button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="salvaNoteS()">💾 Salva Note</button>
+          <div id="ev-list" style="margin-top:16px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONDOMINI -->
+    <div class="page" id="page-condomini">
+      <div class="page-header">
+        <div><div class="page-title">🏘️ Condomini</div><div class="page-sub">Cerca per dipendente o amministratore</div></div>
+        <div class="page-actions">
+          <button class="btn btn-secondary btn-sm" onclick="openM('m-import-cond')">📋 Incolla da Excel</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportCondominiExcel()">📊 Esporta Excel</button>
+          <button class="btn btn-secondary btn-sm" onclick="stampaPagina('condomini')">🖨️ PDF</button>
+          <button class="btn" style="background:#fbbf2420;color:var(--yellow);border:1px solid #fbbf2440;padding:6px 12px;font-size:12px;border-radius:6px;cursor:pointer" onclick="openM('m-festivo')">🎉 Festivi</button>
+          <button class="btn btn-primary btn-sm" onclick="openM('m-cond');resetCond()">＋ Nuovo</button>
+        </div>
+      </div>
+
+      <!-- Legenda colori -->
+      <div class="card" style="padding:12px;margin-bottom:12px">
+        <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;font-weight:500">
+          <span style="color:var(--text2)">Frequenza:</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#e2e8f0;vertical-align:middle;margin-right:4px"></span>2x settimana</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f87171;vertical-align:middle;margin-right:4px"></span>1x settimana</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#60a5fa;vertical-align:middle;margin-right:4px"></span>2x mese</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;vertical-align:middle;margin-right:4px"></span>1x mese</span>
+          <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#c084fc;vertical-align:middle;margin-right:4px"></span>3x settimana</span>
+        </div>
+      </div>
+
+      <!-- RICERCA PRINCIPALE -->
+      <div class="card" style="padding:16px;margin-bottom:14px">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+          <div style="display:flex;gap:6px">
+            <button class="tag active" id="cond-modo-dip" onclick="setCondModo('dipendente',this)">👤 Per Dipendente</button>
+            <button class="tag" id="cond-modo-amm" onclick="setCondModo('amministratore',this)">🏛️ Per Amministratore</button>
+            <button class="tag" id="cond-modo-tutti" onclick="setCondModo('tutti',this)">📋 Tutti</button>
+          </div>
+        </div>
+        <div style="position:relative">
+          <input class="search-input" id="cond-search-main" style="margin:0;font-size:15px;padding:12px 16px" 
+            placeholder="Scrivi nome dipendente o amministratore..." 
+            oninput="renderCondSearch(this.value)" autocomplete="off">
+          <div id="cond-ac-list" class="ac-list" style="display:none"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
+          <span style="font-size:12px;color:var(--text2)">Frequenza:</span>
+          <select class="btn btn-secondary btn-sm" style="font-family:inherit" id="cond-freq-filter" onchange="renderCondSearch(document.getElementById('cond-search-main').value)">
+            <option value="">Tutte</option>
+            <option value="3sett">3x sett.</option>
+            <option value="2sett">2x sett.</option>
+            <option value="1sett">1x sett.</option>
+            <option value="2mese">2x mese</option>
+            <option value="1mese">1x mese</option>
+          </select>
+          <span style="font-size:12px;color:var(--text2)">Giorno:</span>
+          <select class="btn btn-secondary btn-sm" style="font-family:inherit" id="cond-giorno-filter" onchange="renderCondSearch(document.getElementById('cond-search-main').value)">
+            <option value="">Tutti</option>
+            <option value="lun">Lunedì</option>
+            <option value="mar">Martedì</option>
+            <option value="mer">Mercoledì</option>
+            <option value="gio">Giovedì</option>
+            <option value="ven">Venerdì</option>
+            <option value="sab">Sabato</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="cond-stats" style="margin-bottom:12px"></div>
+      <div id="cond-grid"></div>
+    </div>
+
+    <!-- MATERIALI -->
+    <div class="page" id="page-materiali">
+      <div class="page-header">
+        <div><div class="page-title">📦 Consegna Materiali</div><div class="page-sub">Richieste e riepilogo consegne</div></div>
+        <div class="page-actions">
+          <div style="display:flex;gap:5px">
+            <button class="tag active" id="mat-v-tutti" onclick="setMatVista('tutti',this)">Tutti</button>
+            <button class="tag" id="mat-v-oggi" onclick="setMatVista('oggi',this)">Oggi</button>
+            <button class="tag" id="mat-v-sett" onclick="setMatVista('settimana',this)">Settimana</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="exportMatExcel()">📊 Excel</button>
+          <button class="btn btn-secondary btn-sm" onclick="stampaMatPDF()">🖨️ PDF</button>
+          <button class="btn btn-primary btn-sm" onclick="openM('m-mat');resetMat()">＋ Nuova</button>
+        </div>
+      </div>
+      <div class="alert alert-info">💡 Incolla il messaggio WhatsApp del dipendente nel campo "Testo richiesta". Filtra per Oggi o Settimana per stampare il riepilogo consegne.</div>
+      
+      <!-- Riepilogo per data scelta -->
+      <div id="mat-riepilogo" style="margin-bottom:14px"></div>
+      
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center">
+        <input class="search-input" style="margin:0;flex:1;min-width:180px" placeholder="🔍 Cerca per dipendente, materiale, luogo..." oninput="renderMat(this.value)" id="mat-search">
+        <select class="btn btn-secondary" style="font-family:inherit" onchange="renderMat(document.getElementById('mat-search').value)" id="mat-dip-filter">
+          <option value="">Tutti i dipendenti</option>
+        </select>
+        <div style="display:flex;gap:6px">
+          <button class="tag" id="mat-f-attesa" onclick="toggleMatFilter('in-attesa',this)">⏳ In attesa</button>
+          <button class="tag" id="mat-f-cons" onclick="toggleMatFilter('consegnato',this)">✅ Consegnati</button>
+        </div>
+      </div>
+      <div id="lista-mat"></div>
+    </div>
+
+    <!-- AGENDA -->
+    <div class="page" id="page-agenda">
+      <div class="page-header">
+        <div><div class="page-title">📅 Agenda</div><div class="page-sub">Appunti e attività</div></div>
+        <div class="page-actions">
+          <div style="display:flex;gap:6px">
+            <button class="tag active" onclick="setVista('giorno',this)">Giorno</button>
+            <button class="tag" onclick="setVista('settimana',this)">Settimana</button>
+            <button class="tag" onclick="setVista('mese',this)">Mese</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="stampaPagina('agenda')">🖨️ PDF</button>
+          <button class="btn btn-primary btn-sm" onclick="openM('m-ev');resetEv()">＋ Evento</button>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+            <button class="btn btn-secondary btn-sm" onclick="navAg(-1)">‹</button>
+            <span id="ag-title" style="font-weight:600;font-size:14px"></span>
+            <button class="btn btn-secondary btn-sm" onclick="navAg(1)">›</button>
+          </div>
+          <div id="ag-content"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📌 Note per il Sostituto</div>
+          <textarea id="note-sost" placeholder="Scrivi qui tutto quello che chi ti sostituisce deve sapere..." style="width:100%;min-height:160px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;color:var(--text);font-family:inherit;font-size:13px;outline:none;resize:vertical;line-height:1.6"></textarea>
+          <button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="salvaNoteS()">💾 Salva Note</button>
+          <div id="ev-list" style="margin-top:16px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONDOMINI -->
+    <div class="page" id="page-condomini">
+      <div class="page-header">
+        <div><div class="page-title">🏘️ Condomini</div><div class="page-sub">Gestione condomini, frequenze e dipendenti assegnati</div></div>
+        <div class="page-actions">
+          <button class="btn btn-secondary btn-sm" onclick="importaCondominiExcel()">📥 Importa Excel</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportCondominiExcel()">📊 Esporta Excel</button>
+          <button class="btn btn-secondary btn-sm" onclick="stampaPagina('condomini')">🖨️ PDF</button>
+          <button class="btn" style="background:#fbbf2420;color:var(--yellow);border:1px solid #fbbf2440" onclick="openM('m-festivo')">🎉 Festivi</button>
+          <button class="btn btn-primary btn-sm" onclick="openM('m-cond');resetCond()">＋ Nuovo</button>
+        </div>
+      </div>
+
+      <!-- Legenda colori -->
+      <div class="card" style="padding:14px;margin-bottom:14px">
+        <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:13px;font-weight:500">
+          <span style="color:var(--text2);font-size:12px">Frequenza:</span>
+          <span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#e2e8f0;vertical-align:middle;margin-right:5px"></span>2x settimana</span>
+          <span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#f87171;vertical-align:middle;margin-right:5px"></span>1x settimana</span>
+          <span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#60a5fa;vertical-align:middle;margin-right:5px"></span>2x mese</span>
+          <span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#4ade80;vertical-align:middle;margin-right:5px"></span>1x mese</span>
+          <span><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#c084fc;vertical-align:middle;margin-right:5px"></span>3x settimana</span>
+        </div>
+      </div>
+
+      <!-- Filtri -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center">
+        <input class="search-input" style="margin:0;flex:1;min-width:200px" placeholder="🔍 Cerca condominio, indirizzo, amministratore, dipendente..." oninput="renderCond(this.value)" id="cond-search">
+        <select class="btn btn-secondary" style="font-family:inherit" onchange="renderCond(document.getElementById('cond-search').value)" id="cond-freq-filter">
+          <option value="">Tutte le frequenze</option>
+          <option value="2sett">2x settimana</option>
+          <option value="1sett">1x settimana</option>
+          <option value="3sett">3x settimana</option>
+          <option value="2mese">2x mese</option>
+          <option value="1mese">1x mese</option>
+        </select>
+        <select class="btn btn-secondary" style="font-family:inherit" onchange="renderCond(document.getElementById('cond-search').value)" id="cond-dip-filter">
+          <option value="">Tutti i dipendenti</option>
+        </select>
+        <select class="btn btn-secondary" style="font-family:inherit" onchange="renderCond(document.getElementById('cond-search').value)" id="cond-giorno-filter">
+          <option value="">Tutti i giorni</option>
+          <option value="lun">Lunedì</option>
+          <option value="mar">Martedì</option>
+          <option value="mer">Mercoledì</option>
+          <option value="gio">Giovedì</option>
+          <option value="ven">Venerdì</option>
+          <option value="sab">Sabato</option>
+        </select>
+      </div>
+
+      <div id="cond-stats" style="margin-bottom:14px"></div>
+      <div id="cond-grid"></div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ════ MODALS ════ -->
+
+<!-- Dipendente -->
+<div class="modal-overlay" id="m-dip" style="display:none" onclick="closeOut(event,'m-dip')">
+<div class="modal">
+  <div class="modal-title">👤 Dipendente</div>
+  <input type="hidden" id="d-id">
+  <div class="form-row">
+    <div class="form-group"><label>Nome *</label><input id="d-nome" placeholder="Mario Rossi"></div>
+    <div class="form-group"><label>Telefono</label><input id="d-tel" placeholder="333 000 0000"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Ore Contratto (es. 6.67=6h40)</label><input id="d-ore" type="number" step="0.01" placeholder="6.67"></div>
+    <div class="form-group"><label>Tipo</label><select id="d-tipo"><option value="fulltime">Full Time</option><option value="parttime">Part Time</option></select></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Entrata</label><input id="d-entr" type="time" value="07:00"></div>
+    <div class="form-group"><label>Uscita</label><input id="d-usc" type="time" value="13:40"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Ferie Totali (gg/anno)</label><input id="d-ftot" type="number" value="26"></div>
+    <div class="form-group"><label>Ferie Usate (gg)</label><input id="d-fusa" type="number" value="0"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeM('m-dip')">Annulla</button>
+    <button class="btn btn-primary" onclick="salvaDip()">💾 Salva</button>
+  </div>
+</div></div>
+
+<!-- Assenza -->
+<div class="modal-overlay" id="m-ass" style="display:none" onclick="closeOut(event,'m-ass')">
+<div class="modal">
+  <div class="modal-title" id="m-ass-title">🏖️ Ferie</div>
+  <input type="hidden" id="ass-tipo">
+  <div class="form-group ac-wrap">
+    <label>Dipendente *</label>
+    <input id="ass-dip" placeholder="Scrivi il nome..." oninput="ac(this,'ac-ass')" autocomplete="off">
+    <div class="ac-list" id="ac-ass" style="display:none"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Dal *</label><input id="ass-dal" type="date"></div>
+    <div class="form-group"><label>Al *</label><input id="ass-al" type="date"></div>
+  </div>
+  <div class="form-group"><label>Note</label><input id="ass-note" placeholder="Note opzionali"></div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeM('m-ass')">Annulla</button>
+    <button class="btn btn-primary" onclick="salvaAss()">💾 Salva</button>
+  </div>
+</div></div>
+
+<!-- Lavoro -->
+<div class="modal-overlay" id="m-lav" style="display:none" onclick="closeOut(event,'m-lav')">
+<div class="modal">
+  <div class="modal-title">🏢 Lavoro / Cantiere</div>
+  <input type="hidden" id="l-id">
+  <div class="form-row">
+    <div class="form-group"><label>Nome Lavoro *</label><input id="l-nome" placeholder="Vetri Scale"></div>
+    <div class="form-group"><label>Cliente / Amministratore</label><input id="l-cli" placeholder="Nome cliente"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Telefono Cliente</label><input id="l-tel" placeholder="02 ..."></div>
+    <div class="form-group"><label>Importo €</label><input id="l-imp" type="number" placeholder="0"></div>
+  </div>
+  <div class="form-group"><label>Indirizzo</label><input id="l-ind" placeholder="Via Roma 1, Milano"></div>
+  <div class="form-row">
+    <div class="form-group"><label>Data Inizio *</label><input id="l-data" type="date"></div>
+    <div class="form-group"><label>Ricorrenza</label>
+      <select id="l-ric">
+        <option value="no">Nessuna (singolo)</option>
+        <option value="7">Ogni settimana</option>
+        <option value="14">Ogni 2 settimane</option>
+        <option value="21">Ogni 3 settimane</option>
+        <option value="30">Ogni mese</option>
+        <option value="60">Ogni 2 mesi</option>
+        <option value="180">Ogni 6 mesi</option>
+        <option value="365">Annuale</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-group ac-wrap">
+    <label>Dipendenti (scrivi e seleziona)</label>
+    <input id="l-dip-in" placeholder="Cerca dipendente..." oninput="ac(this,'ac-lav')" autocomplete="off">
+    <div class="ac-list" id="ac-lav" style="display:none"></div>
+    <div id="l-dip-tags" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
+  </div>
+  <div class="form-group"><label>Note</label><input id="l-note" placeholder="Note aggiuntive"></div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeM('m-lav')">Annulla</button>
+    <button class="btn btn-primary" onclick="salvaLav()">💾 Salva</button>
+  </div>
+</div></div>
+
+<!-- Materiale -->
+<div class="modal-overlay" id="m-mat" style="display:none" onclick="closeOut(event,'m-mat')">
+<div class="modal">
+  <div class="modal-title">📦 Richiesta Materiale</div>
+  <input type="hidden" id="mat-id">
+  <div class="form-group ac-wrap">
+    <label>Dipendente *</label>
+    <input id="mat-dip" placeholder="Scrivi il nome..." oninput="ac(this,'ac-mat')" autocomplete="off">
+    <div class="ac-list" id="ac-mat" style="display:none"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Data Richiesta *</label><input id="mat-data" type="date"></div>
+    <div class="form-group"><label>Luogo / Cantiere</label><input id="mat-luogo" placeholder="Via Bari 12, Milano"></div>
+  </div>
+  <div class="form-group">
+    <label>Testo Richiesta (incolla da WhatsApp) *</label>
+    <textarea id="mat-testo" placeholder="Incolla qui il messaggio WhatsApp del dipendente con l'elenco dei materiali..." style="min-height:120px"></textarea>
+  </div>
+  <div class="form-group"><label>Stato</label>
+    <select id="mat-stato">
+      <option value="in-attesa">⏳ In attesa</option>
+      <option value="consegnato">✅ Consegnato</option>
+      <option value="parziale">🔶 Parzialmente consegnato</option>
+    </select>
+  </div>
+  <div class="form-group"><label>Note Interne</label><input id="mat-note" placeholder="Note aggiuntive..."></div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeM('m-mat')">Annulla</button>
+    <button class="btn btn-primary" onclick="salvaMat()">💾 Salva</button>
+  </div>
+</div></div>
+
+<!-- Condominio -->
+<div class="modal-overlay" id="m-cond" style="display:none" onclick="closeOut(event,'m-cond')">
+<div class="modal">
+  <div class="modal-title">🏘️ Condominio</div>
+  <input type="hidden" id="c-id">
+  <div class="form-row">
+    <div class="form-group"><label>Nome Condominio *</label><input id="c-nome" placeholder="Cond. Via Roma"></div>
+    <div class="form-group"><label>Indirizzo *</label><input id="c-ind" placeholder="Via Roma 1, Milano"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Amministratore</label><input id="c-amm" placeholder="Nome amministratore"></div>
+    <div class="form-group"><label>Tel. Amministratore</label><input id="c-tel" placeholder="02 ..."></div>
+  </div>
+  <div class="form-group ac-wrap">
+    <label>Dipendente Assegnato</label>
+    <input id="c-dip" placeholder="Scrivi il nome..." oninput="ac(this,'ac-cond')" autocomplete="off">
+    <div class="ac-list" id="ac-cond" style="display:none"></div>
+  </div>
+  <div class="form-group">
+    <label>Frequenza</label>
+    <select id="c-freq" onchange="updateCondColor()">
+      <option value="2sett">2 volte a settimana — ⚫ Nero</option>
+      <option value="1sett">1 volta a settimana — 🔴 Rosso</option>
+      <option value="2mese">2 volte al mese — 🔵 Blu</option>
+      <option value="1mese">1 volta al mese — 🟢 Verde</option>
+      <option value="3sett">3 volte a settimana — 🟣 Viola</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label>Giorni (seleziona uno o più)</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px" id="c-giorni-wrap">
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;background:var(--surface2);padding:7px 12px;border-radius:7px;border:1px solid var(--border)"><input type="checkbox" value="lun" style="accent-color:var(--accent)"> Lun</label>
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;background:var(--surface2);padding:7px 12px;border-radius:7px;border:1px solid var(--border)"><input type="checkbox" value="mar" style="accent-color:var(--accent)"> Mar</label>
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;background:var(--surface2);padding:7px 12px;border-radius:7px;border:1px solid var(--border)"><input type="checkbox" value="mer" style="accent-color:var(--accent)"> Mer</label>
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;background:var(--surface2);padding:7px 12px;border-radius:7px;border:1px solid var(--border)"><input type="checkbox" value="gio" style="accent-color:var(--accent)"> Gio</label>
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;background:var(--surface2);padding:7px 12px;border-radius:7px;border:1px solid var(--border)"><input type="checkbox" value="ven" style="accent-color:var(--accent)"> Ven</label>
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;background:var(--surface2);padding:7px 12px;border-radius:7px;border:1px solid var(--border)"><input type="checkbox" value="sab" style="accent-color:var(--accent)"> Sab</label>
+    </div>
+  </div>
+  <div class="form-group"><label>Note</label><input id="c-note" placeholder="Note aggiuntive"></div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeM('m-cond')">Annulla</button>
+    <button class="btn btn-primary" onclick="salvaCond()">💾 Salva</button>
+  </div>
+</div></div>
+<div class="modal-overlay" id="m-ev" style="display:none" onclick="closeOut(event,'m-ev')">
+<div class="modal">
+  <div class="modal-title">📅 Nuovo Evento</div>
+  <input type="hidden" id="ev-id">
+  <div class="form-group"><label>Titolo *</label><input id="ev-tit" placeholder="Descrizione evento"></div>
+  <div class="form-row">
+    <div class="form-group"><label>Data *</label><input id="ev-dat" type="date"></div>
+    <div class="form-group"><label>Ora</label><input id="ev-ora" type="time"></div>
+  </div>
+  <div class="form-group"><label>Tipo</label>
+    <select id="ev-tipo">
+      <option value="nota">📌 Nota</option>
+      <option value="lavoro">🏢 Lavoro</option>
+      <option value="ferie">🏖️ Ferie</option>
+      <option value="materiale">📦 Materiale</option>
+    </select>
+  </div>
+  <div class="form-group"><label>Dettagli</label><input id="ev-det" placeholder="Dettagli..."></div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeM('m-ev')">Annulla</button>
+    <button class="btn btn-primary" onclick="salvaEv()">💾 Salva</button>
+  </div>
+</div></div>
+
+<!-- Presenza -->
+<div class="modal-overlay" id="m-pres" style="display:none" onclick="closeOut(event,'m-pres')">
+<div class="modal">
+  <div class="modal-title" id="m-pres-title">📋 Presenza</div>
+  <input type="hidden" id="pr-did"><input type="hidden" id="pr-dat">
+  <div class="form-group"><label>Tipo</label>
+    <select id="pr-tipo" onchange="togStr()">
+      <option value="presente">✅ Presente (ore contratto)</option>
+      <option value="straordinario">🔴 + Straordinario</option>
+      <option value="ferie">🟡 Ferie</option>
+      <option value="permesso">🟠 Permesso</option>
+      <option value="malattia">🟣 Malattia</option>
+      <option value="assente">⬜ Assente</option>
+    </select>
+  </div>
+  <div class="form-group" id="str-grp" style="display:none">
+    <label>Ore Straordinario</label>
+    <input id="pr-str" type="number" step="0.5" min="0" placeholder="es. 3">
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-secondary" onclick="closeM('m-pres')">Annulla</button>
+    <button class="btn btn-primary" onclick="salvaPres()">💾 Salva</button>
+  </div>
+</div></div>
+
+<script>
+// ══════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════
+const USERS = {admin:'1234',segretaria:'1234',monica:'1234',bruno:'1234'};
+let currentUser = null;
+let lavDipSel = [];
+let agVista = 'giorno';
+let agDate = new Date();
+
+let DB = {
+  dipendenti:[
+    {id:1,nome:'Aguirre Rizo Norma Patricia',tel:'346/9494811',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:2,nome:'Alcivar Intriago Lady Elizabeth',tel:'327/1086898',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:3,nome:'Arboleda Bajana Victor Manuel',tel:'351/9139042',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:4,nome:'Aveiga Ullauri Marcelo Vinicio',tel:'347/3987897',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:5,nome:'Balbouli Sonia',tel:'366/4063500',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:6,nome:'Banushaj Etleva',tel:'345/6064916',ore:4.5,tipo:'parttime',entr:'07:00',usc:'',ftot:16,fusa:0,azienda:'everclean',note:'Lun2 Mar3.5 Mer3 Gio4 Ven1.5 Sab6.5'},
+    {id:7,nome:'Barahona Rodriguez Clara Del Carmen',tel:'334/7173533',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:8,nome:'Belcastro Natale',tel:'333/1229167',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:9,nome:'Bonoso Bravo Leyda Lilibeth',tel:'375/5894550',ore:6.67,tipo:'sostituzione',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:'NO'},
+    {id:10,nome:'Ceravolo Francesco',tel:'345/5335154',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:11,nome:'De Benedetti Monica',tel:'392/9274827',ore:6.67,tipo:'sostituzione',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:'NO - 339/1058508'},
+    {id:12,nome:'Delgado Intriago Edison Antonio',tel:'346/8797501',ore:6.67,tipo:'sostituzione',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:'NO'},
+    {id:13,nome:'Fatnassi Wiem',tel:'351/5865937',ore:4.17,tipo:'parttime',entr:'07:00',usc:'',ftot:16,fusa:0,azienda:'everclean',note:'Lun3.5 Mar3.5 Mer3 Gio3.5 Ven3.5 Sab3'},
+    {id:14,nome:'Flores Campos Maybelline Dennise',tel:'349/0794065',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:15,nome:'Foughali Najla',tel:'339/7005062',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:16,nome:'Franco Orellana Johnny Alonso',tel:'349/3460546',ore:6.67,tipo:'sostituzione',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:'NO'},
+    {id:17,nome:'Frolova Alona',tel:'328/5705623',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:18,nome:'Guadalupe Galarza Keila Catherine',tel:'351/4889497',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:19,nome:'Guadalupe Galarza Mariana Luisa',tel:'347/3690231',ore:4.58,tipo:'parttime',entr:'07:00',usc:'',ftot:16,fusa:0,azienda:'everclean',note:'Lun5.5 Mar3.5 Mer6.40 Gio6.40 Ven3.5 Sab6.40'},
+    {id:20,nome:'Herrera Quezada Lourdes Los Angeles',tel:'328/2441949',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:21,nome:'Ibarra Munoz Aura Merle',tel:'349/5484744',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:22,nome:'Khoualdia Safa',tel:'375/6175975',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:23,nome:'Kola Gystina',tel:'333/3840609',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:24,nome:'Loor Rojas Myra Gisela',tel:'349/7308574',ore:6.67,tipo:'sostituzione',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:'NO'},
+    {id:25,nome:'Macias Toasa Carolina Adelaida',tel:'347/7049916',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:26,nome:'Mannoni Manrico',tel:'347/6370148',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:27,nome:'Mantuano Valenzuela Yeny Elizabeth',tel:'349/2331247',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:28,nome:'Martinez Ayala Elba Vitalina',tel:'389/0698092',ore:6.67,tipo:'sostituzione',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:'NO'},
+    {id:29,nome:'Melgarejo Alva Rosilda',tel:'349/6254415',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:30,nome:'Mendez Mindiola Mayra Mabel',tel:'349/8611424',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:'6.40 Lun-Ven'},
+    {id:31,nome:'Mora Tenezhanay Jose Alberto',tel:'392/1257278',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:32,nome:'Moran Castaneda Miriam Gilda',tel:'346/1281341',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:33,nome:'Moreira Marquinez Ana Gabriela',tel:'344/1368604',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:34,nome:'Morocho Suarez Maria Elena',tel:'347/8624760',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:35,nome:'Muraglia Manuela',tel:'371/6484786',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:36,nome:'Olivares Maldonado Yela Lucrecia',tel:'349/1919271',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:37,nome:'Otero Muniz Rolando Leonel',tel:'340/9183645',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:38,nome:'Rancu Ana',tel:'347/5775499',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:39,nome:'Reale Antonella',tel:'345/4852712',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:40,nome:'Rivas Mendoza Katty Paola',tel:'375/5209911',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:41,nome:'Rodriguez Moran Kelvin Alessandro',tel:'348/7374423',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:42,nome:'Salgado Cedeno Adones Jesus',tel:'351/2509117',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:43,nome:'Salgado Cujlian Rocio Magdalena',tel:'349/5113577',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:44,nome:'Vega Alcivar Lenny Alexandra',tel:'371/4307056',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:45,nome:'Villafuerte Mazzini Willian Martin',tel:'329/8255711',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:46,nome:'Villamar Alcivar Johnny Stalin',tel:'346/3252848',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:47,nome:'Zambrano Zambrano Jenny Maribel',tel:'346/5846411',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:48,nome:'Zuniga Sanchez Alex Ivan',tel:'342/1258533',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:49,nome:'Zuniga Sanchez Glenda Mirella',tel:'348/4699807',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'everclean',note:''},
+    {id:101,nome:'Burbano Ibarra Mariana Maribel',tel:'',ore:6.67,tipo:'sostituzione',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'pulitek',note:'NO'},
+    {id:102,nome:'Burgos Barco Priscila Idalira',tel:'',ore:6.67,tipo:'sostituzione',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'pulitek',note:'NO'},
+    {id:103,nome:'Carranza Quimez Eliut David',tel:'',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'pulitek',note:''},
+    {id:104,nome:'Guerrero Sanatcruz Mariuxi Bethsabe',tel:'',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'pulitek',note:''},
+    {id:105,nome:'Guisha Kkamba Wilson David',tel:'',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'pulitek',note:''},
+    {id:106,nome:'Loor Rojas Marco Arturo',tel:'',ore:6.67,tipo:'sostituzione',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'pulitek',note:'NO'},
+    {id:107,nome:'Loor Rojas Mayra Gabriela',tel:'',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'pulitek',note:''},
+    {id:108,nome:'Martinez Ayala Deysi Yolanda',tel:'',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'pulitek',note:''},
+    {id:109,nome:'Martinez Ayala Elizabeth Rocio',tel:'',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'pulitek',note:''},
+    {id:110,nome:'Parraga Tagle Domenica Michelle',tel:'',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'pulitek',note:''},
+    {id:111,nome:'Rodriguez Ibarra Liliana Katherine',tel:'',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'pulitek',note:''},
+    {id:112,nome:'Sanchez Alvarez Jessenia Isabel',tel:'',ore:6.67,tipo:'fulltime',entr:'07:00',usc:'13:40',ftot:26,fusa:0,azienda:'pulitek',note:''}
+  ],
+  assenze:[
+    {id:1,dipId:1,tipo:'ferie',dal:'2026-04-07',al:'2026-04-11',note:'Pasqua'},
+    {id:2,dipId:2,tipo:'ferie',dal:'2026-04-14',al:'2026-04-18',note:''},
+    {id:3,dipId:3,tipo:'malattia',dal:'2026-03-25',al:'2026-03-28',note:''},
+    {id:4,dipId:4,tipo:'permesso',dal:'2026-03-28',al:'2026-03-28',note:'Visita'},
+  ],
+  presenze:{},
+  lavori:[
+    {id:1,nome:'Vetri Scale',cli:'Cond. Via Bari',tel:'02 111',ind:'Via Bari 12, Milano',data:'2026-03-28',ric:'30',imp:350,dips:[1,2],note:'',stato:'attivo'},
+    {id:2,nome:'Pulizia Scale',cli:'Amm. Ferretti',tel:'02 222',ind:'Via Bologna 5, Milano',data:'2026-03-31',ric:'7',imp:180,dips:[3],note:'Portone verde',stato:'attivo'},
+    {id:3,nome:'Giardinaggio',cli:'Villa Conti',tel:'02 333',ind:'Via Roma 88, Milano',data:'2026-04-15',ric:'14',imp:220,dips:[4,5],note:'',stato:'attivo'},
+  ],
+  condomini:[
+    {id:1,nome:'Cond. Via Bari 12',ind:'Via Bari 12, Milano',amm:'Geom. Ferretti',tel:'02 111 0001',dipId:1,freq:'2sett',giorni:['lun','gio'],note:''},
+    {id:2,nome:'Cond. Via Bologna 5',ind:'Via Bologna 5, Milano',amm:'Amm. Rossi',tel:'02 222 0002',dipId:2,freq:'1sett',giorni:['mar'],note:'Portone verde'},
+    {id:3,nome:'Villa Conti',ind:'Via Roma 88, Milano',amm:'Studio Bianchi',tel:'02 333 0003',dipId:3,freq:'2mese',giorni:['ven'],note:''},
+    {id:4,nome:'Cond. Centrale',ind:'Corso Italia 5, Milano',amm:'Amm. Verdi',tel:'02 444 0004',dipId:4,freq:'1mese',giorni:['mer'],note:'Solo mattina'},
+    {id:5,nome:'Cond. Le Terrazze',ind:'Via Napoli 22, Milano',amm:'Geom. Neri',tel:'02 555 0005',dipId:1,freq:'3sett',giorni:['lun','mer','ven'],note:''},
+  ],
+  materiali:[
+    {id:1,dipId:1,data:'2026-03-25',luogo:'Via Bari 12',testo:'Ciao, ho bisogno di:\n- 2 pacchi stracci grandi\n- 1 flacone detergente vetri\n- Guanti taglia L x3\nGrazie!',stato:'consegnato',note:''},
+    {id:2,dipId:3,data:'2026-03-27',luogo:'Via Bologna 5',testo:'Servono:\n- Secchio con strizzatore\n- Detersivo pavimenti 5L\n- Scope 2 pezzi',stato:'in-attesa',note:'Urgente entro venerdì'},
+    {id:3,dipId:2,data:'2026-03-28',luogo:'Via Roma 88',testo:'Materiale per domani:\n- Sacco verde 70L x10\n- Guanti latex M\n- Spray multisuperficie',stato:'in-attesa',note:''},
+  ],
+  eventi:[
+    {id:1,tit:'Riunione staff',dat:'2026-03-28',ora:'09:00',tipo:'nota',det:'Sala riunioni'},
+    {id:2,tit:'Revisione presenze',dat:'2026-04-01',ora:'10:00',tipo:'nota',det:''},
+  ],
+  noteS:'Ricordare di controllare le presenze ogni lunedì.\nI lavori ricorrenti vanno verificati a inizio settimana.',
+};
+
+function save(){try{localStorage.setItem('ever_db',JSON.stringify(DB));}catch(e){}}
+function load(){try{const d=localStorage.getItem('ever_db');if(d)DB=JSON.parse(d);}catch(e){}}
+
+// ══════════════════════════════════════
+//  FIREBASE SIMULATION (ready for real Firebase)
+// ══════════════════════════════════════
+// Per collegare Firebase reale:
+// 1. Sostituisci questa sezione con il codice Firebase
+// 2. Usa onSnapshot per sincronizzazione real-time
+// Per ora usa localStorage con status simulato
+function initFirebase(){
+  setTimeout(()=>{
+    document.getElementById('fb-dot').className='fb-dot online';
+    document.getElementById('fb-txt').textContent='Locale (configura Firebase)';
+  },1200);
+}
+
+// ══════════════════════════════════════
+//  LOGIN / LOGOUT
+// ══════════════════════════════════════
+function doLogin(){
+  const u=document.getElementById('login-user').value;
+  const p=document.getElementById('login-pass').value;
+  if(!u){document.getElementById('login-err').textContent='Seleziona utente';return;}
+  if(USERS[u]!==p){document.getElementById('login-err').textContent='Password errata';return;}
+  currentUser=u;
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  const nomiUtenti={admin:'Amministratore',segretaria:'Segretaria',monica:'Monica',bruno:'Bruno'};
+  document.getElementById('user-nm').textContent=nomiUtenti[u]||u;
+  document.getElementById('user-av').textContent=u[0].toUpperCase();
+  load(); initApp();
+}
+function doLogout(){
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-pass').value='';
+  document.getElementById('login-err').textContent='';
+  currentUser=null;
+}
+
+// ══════════════════════════════════════
+//  NAV
+// ══════════════════════════════════════
+function showPage(p,el){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  if(el) el.classList.add('active');
+  else document.querySelector(`[data-page="${p}"]`)?.classList.add('active');
+  if(window.innerWidth<=768) closeSidebar();
+  const renders={dashboard:renderDB,dipendenti:()=>renderDip(),presenze:initPres,ferie:()=>renderFerie(),lavori:()=>renderLav(),condomini:initCond,materiali:()=>{renderMat();renderMatRiepilogo();},agenda:renderAg};
+  renders[p]?.();
+}
+
+// ══════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════
+function initApp(){
+  const oggi=new Date();
+  document.getElementById('db-date').textContent='Oggi '+oggi.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('pr-mese').value=oggi.getMonth();
+  document.getElementById('ev-dat').value=toDS(oggi);
+  document.getElementById('mat-data').value=toDS(oggi);
+  document.getElementById('note-sost').value=DB.noteS||'';
+  dbAgDate=new Date();
+  initFirebase();
+  renderDB();
+  populateMatFilter();
+}
+
+
+// ══════════════════════════════════════
+//  DASHBOARD AGENDA WIDGET
+// ══════════════════════════════════════
+let dbAgVista = 'giorno';
+let dbAgDate = new Date();
+
+function setDbAgVista(v, el) {
+  dbAgVista = v;
+  document.querySelectorAll('#db-ag-btn-g,#db-ag-btn-s,#db-ag-btn-m').forEach(b => b.classList.remove('active'));
+  if(el) el.classList.add('active');
+  renderDbAgenda();
+}
+function navDbAg(dir) {
+  if(dbAgVista==='giorno') dbAgDate.setDate(dbAgDate.getDate()+dir);
+  else if(dbAgVista==='settimana') dbAgDate.setDate(dbAgDate.getDate()+dir*7);
+  else dbAgDate.setMonth(dbAgDate.getMonth()+dir);
+  renderDbAgenda();
+}
+function renderDbAgenda() {
+  const lbl = document.getElementById('db-ag-label');
+  const cont = document.getElementById('db-agenda');
+  if(!lbl||!cont) return;
+
+  if(dbAgVista==='giorno') {
+    const ds = toDS(dbAgDate);
+    const isOggi = ds===toDS(new Date());
+    lbl.textContent = isOggi ? 'Oggi' : dbAgDate.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'});
+    const ev = DB.eventi.filter(e=>e.dat===ds).sort((a,b)=>a.ora.localeCompare(b.ora));
+    const ass = DB.assenze.filter(a=>a.dal<=ds&&a.al>=ds);
+    let h='';
+    ass.forEach(a=>{const d=dipById(a.dipId);const ic={ferie:'🏖️',malattia:'💊',permesso:'🕐'};h+=`<div style="font-size:12px;padding:6px 10px;background:var(--surface2);border-left:3px solid var(--yellow);border-radius:5px;margin-bottom:5px">${ic[a.tipo]||''} ${d?d.nome:'?'} — ${a.tipo}</div>`;});
+    ev.forEach(e=>h+=`<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><span style="font-size:11px;color:var(--text2);width:40px;flex-shrink:0;font-family:monospace;padding-top:2px">${e.ora||'--:--'}</span><div style="flex:1;background:var(--surface2);border-left:3px solid var(--accent);border-radius:5px;padding:6px 10px;font-size:12px"><b>${e.tit}</b>${e.det?'<br><span style="color:var(--text2)">'+e.det+'</span>':''}</div></div>`);
+    cont.innerHTML = h||'<div style="color:var(--text2);font-size:12px">Nessun evento</div>';
+
+  } else if(dbAgVista==='settimana') {
+    const {lun,dom} = settimana(dbAgDate);
+    lbl.textContent = fd(lun)+' → '+fd(dom);
+    let h='';
+    for(let i=0;i<7;i++) {
+      const d=new Date(lun); d.setDate(d.getDate()+i);
+      const ds=toDS(d);
+      const ev=DB.eventi.filter(e=>e.dat===ds);
+      const ass=DB.assenze.filter(a=>a.dal<=ds&&a.al>=ds);
+      const g=d.toLocaleDateString('it-IT',{weekday:'short',day:'numeric'});
+      const isOggi=ds===toDS(new Date());
+      h+=`<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);align-items:flex-start">
+        <div style="width:48px;flex-shrink:0;font-size:11px;font-weight:${isOggi?'700':'500'};color:${isOggi?'var(--accent)':'var(--text2)'};padding-top:2px">${g}</div>
+        <div style="flex:1">`;
+      ass.forEach(a=>{const dp=dipById(a.dipId);h+=`<span style="font-size:10px;background:var(--yellow)20;color:var(--yellow);border-radius:3px;padding:1px 5px;margin-right:3px">🏖️ ${dp?dp.nome.split(' ')[0]:'?'}</span>`;});
+      ev.forEach(e=>h+=`<span style="font-size:11px;background:var(--surface2);border-radius:3px;padding:2px 6px;margin-right:3px">${e.ora} ${e.tit}</span>`);
+      if(!ev.length&&!ass.length) h+='<span style="font-size:11px;color:var(--border)">—</span>';
+      h+='</div></div>';
+    }
+    cont.innerHTML=h;
+
+  } else {
+    const m=dbAgDate.getMonth(), y=dbAgDate.getFullYear();
+    lbl.textContent=dbAgDate.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+    const gg=new Date(y,m+1,0).getDate();
+    const off=(new Date(y,m,1).getDay()+6)%7;
+    let h='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:11px">';
+    ['L','M','M','G','V','S','D'].forEach(g=>h+=`<div style="text-align:center;color:var(--text2);padding:3px 0;font-weight:600">${g}</div>`);
+    for(let i=0;i<off;i++) h+='<div></div>';
+    for(let g=1;g<=gg;g++) {
+      const ds=`${y}-${String(m+1).padStart(2,'0')}-${String(g).padStart(2,'0')}`;
+      const hasEv=DB.eventi.some(e=>e.dat===ds);
+      const hasAss=DB.assenze.some(a=>a.dal<=ds&&a.al>=ds);
+      const isOggi=ds===toDS(new Date());
+      h+=`<div onclick="dbGoDay('${ds}')" style="text-align:center;padding:4px 2px;border-radius:5px;cursor:pointer;background:${isOggi?'var(--accent)':'transparent'};color:${isOggi?'#fff':'var(--text)'};position:relative" title="${ds}">
+        ${g}${hasEv||hasAss?`<span style="position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:${isOggi?'#fff':'var(--green)'}"></span>`:''}
+      </div>`;
+    }
+    h+='</div>';
+    cont.innerHTML=h;
+  }
+}
+function dbGoDay(ds) {
+  dbAgDate=new Date(ds); dbAgVista='giorno';
+  setDbAgVista('giorno', document.getElementById('db-ag-btn-g'));
+}
+
+// ══════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════
+function renderDB(){
+  document.getElementById('s-tot').textContent=DB.dipendenti.length;
+  const oggi=toDS(new Date());
+  const ass=DB.assenze.filter(a=>a.dal<=oggi&&a.al>=oggi);
+  document.getElementById('s-ass').textContent=ass.length;
+  document.getElementById('s-lav').textContent=DB.lavori.filter(l=>l.stato==='attivo').length;
+  const mese=oggi.substring(0,7);
+  document.getElementById('s-mat').textContent=DB.materiali.filter(m=>m.data.startsWith(mese)).length;
+
+  // Scadenze lavori
+  const sc=document.getElementById('db-scad');
+  const lav30=DB.lavori.filter(l=>l.stato==='attivo').map(l=>({...l,diff:Math.ceil((new Date(l.data)-new Date())/(864e5))})).filter(l=>l.diff<=30).sort((a,b)=>a.diff-b.diff);
+  sc.innerHTML=lav30.length?lav30.map(l=>`<div class="scad-item"><span><b>${l.nome}</b><br><span style="font-size:11px;color:var(--text2)">${l.cli||''}</span></span><span class="scad-gg ${l.diff<=0?'gg-urg':l.diff<=7?'gg-soon':'gg-ok'}">${l.diff<=0?'OGGI':l.diff+'gg'}</span></div>`).join(''):'<div style="color:var(--text2);font-size:13px">✅ Nessuna scadenza nei prossimi 30 giorni</div>';
+
+  // Assenze settimana
+  const {lun,dom}=settimana(new Date());
+  const ferSett=DB.assenze.filter(a=>a.dal<=dom&&a.al>=lun);
+  const dbf=document.getElementById('db-ferie');
+  dbf.innerHTML=ferSett.length?ferSett.map(a=>{const d=dipById(a.dipId);const ic={ferie:'🏖️',malattia:'💊',permesso:'🕐'};return`<div class="scad-item"><span>${ic[a.tipo]||''} <b>${d?d.nome:'?'}</b></span><span style="font-size:11px;color:var(--text2)">${fd(a.dal)}→${fd(a.al)}</span></div>`;}).join(''):'<div style="color:var(--text2);font-size:13px">🎉 Tutti presenti</div>';
+
+  // Ultimi materiali
+  const dbm=document.getElementById('db-mat');
+  const ultMat=DB.materiali.slice(-3).reverse();
+  dbm.innerHTML=ultMat.length?ultMat.map(m=>{const d=dipById(m.dipId);const sc2={consegnato:'b-green','in-attesa':'b-yellow',parziale:'b-orange'};return`<div class="scad-item"><span><b>${d?d.nome:'?'}</b> — ${m.luogo||'—'}<br><span style="font-size:11px;color:var(--text2)">${fd(m.data)}</span></span><span class="badge ${sc2[m.stato]||'b-blue'}">${m.stato}</span></div>`;}).join(''):'<div style="color:var(--text2);font-size:13px">Nessuna richiesta</div>';
+
+  // Agenda oggi
+  const evOggi=DB.eventi.filter(e=>e.dat===oggi);
+  const dba=document.getElementById('db-agenda');
+  renderDbAgenda();
+}
+
+// ══════════════════════════════════════
+//  DIPENDENTI
+// ══════════════════════════════════════
+let dipAzFilter = 'tutti';
+function setDipAz(az, el) {
+  dipAzFilter = az;
+  document.querySelectorAll('#dip-az-tutti,#dip-az-ever,#dip-az-pulitek').forEach(b=>b.classList.remove('active'));
+  if(el) el.classList.add('active');
+  const inp = document.getElementById('dip-search-inp');
+  renderDip(inp?inp.value:'');
+}
+function renderDip(filtro=''){
+  // Update counts
+  const cntEver = DB.dipendenti.filter(d=>d.azienda==='everclean').length;
+  const cntPul = DB.dipendenti.filter(d=>d.azienda==='pulitek').length;
+  const elE=document.getElementById('cnt-ever'); if(elE) elE.textContent='('+cntEver+')';
+  const elP=document.getElementById('cnt-pulitek'); if(elP) elP.textContent='('+cntPul+')';
+  let lista = DB.dipendenti;
+  if(dipAzFilter!=='tutti') lista = lista.filter(d=>d.azienda===dipAzFilter);
+  if(filtro) lista = lista.filter(d=>d.nome.toLowerCase().includes(filtro.toLowerCase()));
+  document.getElementById('tb-dip').innerHTML=lista.map(d=>{
+    const res=d.ftot-d.fusa; const pct=Math.min(100,d.fusa/d.ftot*100);
+    const azLabel = d.azienda==='everclean'?'<span class="badge" style="background:#3b82f620;color:#3b82f6;margin-left:6px;font-size:10px">🔵 Ever</span>':'<span class="badge" style="background:#0891b220;color:#0891b2;margin-left:6px;font-size:10px">🩵 Pulitek</span>';
+    const tipoBadge = d.tipo==='sostituzione'?'<span class="badge b-orange" style="margin-left:4px;font-size:10px">Sost.</span>':d.tipo==='parttime'?'<span class="badge b-purple" style="font-size:10px">Part-T</span>':'';
+    return`<tr>
+      <td><b>${d.nome}</b>${azLabel}${tipoBadge}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px">${d.tel||'—'}</td>
+      <td>${oreL(d.ore)}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px">${d.entr||'—'}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px">${d.usc||'—'}</td>
+      <td><span class="badge ${d.tipo==='parttime'?'b-orange':'b-blue'}">${d.tipo==='parttime'?'Part Time':'Full Time'}</span></td>
+      <td>
+        <span style="font-size:13px;color:${res<5?'var(--red)':'var(--green)'}">${res}gg rimasti</span>
+        <div class="prog"><div class="prog-fill" style="width:${pct}%;background:${res<5?'var(--red)':'var(--accent)'}"></div></div>
+      </td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-secondary btn-sm" onclick="editDip(${d.id})">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="delDip(${d.id})">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function resetDip(){['d-id','d-nome','d-tel','d-ore','d-ftot','d-fusa'].forEach(id=>document.getElementById(id).value='');document.getElementById('d-entr').value='07:00';document.getElementById('d-usc').value='13:40';document.getElementById('d-tipo').value='fulltime';}
+function salvaDip(){
+  const id=document.getElementById('d-id').value;
+  const obj={id:id?parseInt(id):Date.now(),nome:document.getElementById('d-nome').value.trim(),tel:document.getElementById('d-tel').value.trim(),ore:parseFloat(document.getElementById('d-ore').value)||6.67,tipo:document.getElementById('d-tipo').value,entr:document.getElementById('d-entr').value,usc:document.getElementById('d-usc').value,ftot:parseInt(document.getElementById('d-ftot').value)||26,fusa:parseInt(document.getElementById('d-fusa').value)||0};
+  if(!obj.nome){alert('Inserisci il nome');return;}
+  if(id){const i=DB.dipendenti.findIndex(d=>d.id===parseInt(id));if(i>=0)DB.dipendenti[i]=obj;}else DB.dipendenti.push(obj);
+  save();closeM('m-dip');renderDip();populateMatFilter();
+}
+function editDip(id){const d=dipById(id);if(!d)return;document.getElementById('d-id').value=d.id;document.getElementById('d-nome').value=d.nome;document.getElementById('d-tel').value=d.tel||'';document.getElementById('d-ore').value=d.ore;document.getElementById('d-tipo').value=d.tipo;document.getElementById('d-entr').value=d.entr||'07:00';document.getElementById('d-usc').value=d.usc||'13:40';document.getElementById('d-ftot').value=d.ftot||26;document.getElementById('d-fusa').value=d.fusa||0;openM('m-dip');}
+function delDip(id){if(!confirm('Eliminare questo dipendente?'))return;DB.dipendenti=DB.dipendenti.filter(d=>d.id!==id);save();renderDip();}
+function importaDip(){alert('Importa CSV con colonne:\nNome,Telefono,OreContratto,Entrata,Uscita,Tipo,FerieTotali\n\nEsempio:\nMario Rossi,333111,6.67,07:00,13:40,fulltime,26');}
+
+// ══════════════════════════════════════
+//  PRESENZE
+// ══════════════════════════════════════
+let presAzFilter = 'tutti';
+function setPresAz(az, el) {
+  presAzFilter = az;
+  document.querySelectorAll('#pres-az-tutti,#pres-az-ever,#pres-az-pulitek').forEach(b=>b.classList.remove('active'));
+  if(el) el.classList.add('active');
+  renderPres();
+}
+function initPres(){renderPres();}
+function renderPres(){
+  const m=parseInt(document.getElementById('pr-mese').value);
+  const a=parseInt(document.getElementById('pr-anno').value);
+  const gg=new Date(a,m+1,0).getDate();
+  let h=`<table class="pres-table"><thead><tr><th class="dip-col">Dipendente</th>`;
+  for(let g=1;g<=gg;g++){const d=new Date(a,m,g);const we=d.getDay()===0||d.getDay()===6;h+=`<th class="${we?'we-col':''}">${g}<br><span style="font-size:9px;font-weight:400">${['D','L','M','M','G','V','S'][d.getDay()]}</span></th>`;}
+  h+='<th>Totale</th></tr></thead><tbody>';
+  let dipList = DB.dipendenti;
+  if(presAzFilter!=='tutti') dipList = dipList.filter(d=>d.azienda===presAzFilter);
+  dipList.forEach(dip=>{
+    h+=`<tr><td class="dip-col">${dip.nome}</td>`;
+    let totO=0,totS=0;
+    for(let g=1;g<=gg;g++){
+      const ds=`${a}-${String(m+1).padStart(2,'0')}-${String(g).padStart(2,'0')}`;
+      const key=`${dip.id}_${ds}`;
+      const ass=DB.assenze.find(a2=>a2.dipId===dip.id&&a2.dal<=ds&&a2.al>=ds);
+      const pres=DB.presenze[key];
+      const d=new Date(a,m,g);const we=d.getDay()===0||d.getDay()===6;
+      let tipo=pres?pres.tipo:(ass?ass.tipo:'presente');
+      let str=pres?pres.str||0:0;
+      let cell='',cs='';
+      if(we){cell='<span style="color:var(--border)">—</span>';cs='we-col';}
+      else if(tipo==='presente'){totO+=dip.ore;cell=`<span class="c-ore">${oreL(dip.ore)}</span>`;}
+      else if(tipo==='straordinario'){totO+=dip.ore+str;totS+=str;cell=`<span class="c-ore">${oreL(dip.ore)}</span><br><span class="c-str">+${str}h</span>`;}
+      else if(tipo==='ferie')cell='<span class="c-fer">FER</span>';
+      else if(tipo==='permesso')cell='<span class="c-per">PER</span>';
+      else if(tipo==='malattia')cell='<span class="c-mal">MAL</span>';
+      else cell='<span style="color:var(--text2)">—</span>';
+      h+=`<td class="pres-cell ${cs}" onclick="openPres(${dip.id},'${ds}')">${cell}</td>`;
+    }
+    h+=`<td><span class="c-ore">${totO.toFixed(1)}h</span>${totS>0?`<br><span class="c-str">+${totS}h str`:'</span>'}`;
+    h+='</td></tr>';
+  });
+  h+='</tbody></table>';
+  document.getElementById('pres-wrap').innerHTML=h;
+}
+function openPres(did,dat){
+  document.getElementById('pr-did').value=did;
+  document.getElementById('pr-dat').value=dat;
+  const d=dipById(did);
+  document.getElementById('m-pres-title').textContent=`📋 ${d?d.nome:'?'} — ${fd(dat)}`;
+  const key=`${did}_${dat}`;
+  const pres=DB.presenze[key];
+  const ass=DB.assenze.find(a=>a.dipId===did&&a.dal<=dat&&a.al>=dat);
+  document.getElementById('pr-tipo').value=pres?pres.tipo:(ass?ass.tipo:'presente');
+  document.getElementById('pr-str').value=pres?pres.str||0:0;
+  togStr();openM('m-pres');
+}
+function togStr(){document.getElementById('str-grp').style.display=document.getElementById('pr-tipo').value==='straordinario'?'block':'none';}
+function salvaPres(){
+  const did=parseInt(document.getElementById('pr-did').value);
+  const dat=document.getElementById('pr-dat').value;
+  const tipo=document.getElementById('pr-tipo').value;
+  const str=parseFloat(document.getElementById('pr-str').value)||0;
+  DB.presenze[`${did}_${dat}`]={tipo,str};
+  save();closeM('m-pres');renderPres();
+}
+function exportExcel(){alert('Export Excel: scarica il file presenze .xlsx per la segretaria.\n\n(Integrare libreria SheetJS per esportazione reale)');}
+
+// ══════════════════════════════════════
+//  FERIE & ASSENZE
+// ══════════════════════════════════════
+function openAssenza(tipo){
+  document.getElementById('ass-tipo').value=tipo;
+  const titoli={ferie:'🏖️ Registra Ferie',permesso:'🕐 Registra Permesso',malattia:'💊 Registra Malattia'};
+  document.getElementById('m-ass-title').textContent=titoli[tipo];
+  document.getElementById('ass-dip').value='';
+  document.getElementById('ass-dal').value='';
+  document.getElementById('ass-al').value='';
+  document.getElementById('ass-note').value='';
+  openM('m-ass');
+}
+function salvaAss(){
+  const nome=document.getElementById('ass-dip').value.trim();
+  const d=DB.dipendenti.find(d=>d.nome.toLowerCase()===nome.toLowerCase());
+  if(!d){alert('Dipendente non trovato');return;}
+  const dal=document.getElementById('ass-dal').value;
+  const al=document.getElementById('ass-al').value;
+  if(!dal||!al){alert('Inserisci le date');return;}
+  const tipo=document.getElementById('ass-tipo').value;
+  DB.assenze.push({id:Date.now(),dipId:d.id,tipo,dal,al,note:document.getElementById('ass-note').value});
+  if(tipo==='ferie'){const gg=Math.ceil((new Date(al)-new Date(dal))/864e5)+1;const i=DB.dipendenti.findIndex(x=>x.id===d.id);if(i>=0)DB.dipendenti[i].fusa=(DB.dipendenti[i].fusa||0)+gg;}
+  save();closeM('m-ass');renderFerie();renderDB();
+}
+function renderFerie(filtro=''){
+  let ass=[...DB.assenze].sort((a,b)=>b.dal.localeCompare(a.dal));
+  if(filtro)ass=ass.filter(a=>{const d=dipById(a.dipId);return d&&d.nome.toLowerCase().includes(filtro.toLowerCase());});
+  const ic={ferie:'🏖️',malattia:'💊',permesso:'🕐'};
+  const bc={ferie:'b-yellow',malattia:'b-purple',permesso:'b-orange'};
+  document.getElementById('lista-ferie').innerHTML=ass.length?ass.map(a=>{const d=dipById(a.dipId);return`<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)"><div><span class="badge ${bc[a.tipo]||'b-blue'}">${ic[a.tipo]||''} ${a.tipo}</span> <b>${d?d.nome:'?'}</b>${a.note?`<br><span style="font-size:11px;color:var(--text2)">${a.note}</span>`:''}</div><div style="text-align:right;font-size:12px;color:var(--text2)">${fd(a.dal)} → ${fd(a.al)}<br><button class="btn btn-danger btn-sm" style="margin-top:4px" onclick="delAss(${a.id})">🗑</button></div></div>`;}).join(''):'<div style="color:var(--text2);font-size:13px">Nessuna assenza</div>';
+
+  const oggi=toDS(new Date());const mese=oggi.substring(0,7);
+  const riep=DB.dipendenti.map(d=>{
+    const mal=DB.assenze.filter(a=>a.dipId===d.id&&a.tipo==='malattia'&&a.dal.startsWith(mese)).length;
+    const per=DB.assenze.filter(a=>a.dipId===d.id&&a.tipo==='permesso'&&a.dal.startsWith(mese)).length;
+    const fer=DB.assenze.filter(a=>a.dipId===d.id&&a.tipo==='ferie'&&a.dal.startsWith(mese)).length;
+    if(!mal&&!per&&!fer)return'';
+    return`<div class="scad-item"><b>${d.nome}</b><span>${mal?`<span class="badge b-purple" style="margin-left:4px">💊${mal}</span>`:''}${per?`<span class="badge b-orange" style="margin-left:4px">🕐${per}</span>`:''}${fer?`<span class="badge b-yellow" style="margin-left:4px">🏖️${fer}</span>`:''}</span></div>`;
+  }).filter(Boolean).join('');
+  document.getElementById('riep-ferie').innerHTML=riep||'<div style="color:var(--text2);font-size:13px">Nessuna assenza questo mese</div>';
+
+  const {lun,dom}=settimana(new Date());
+  const inSett=DB.assenze.filter(a=>a.dal<=dom&&a.al>=lun);
+  const sf=document.getElementById('sett-ferie');
+  sf.innerHTML=inSett.length?inSett.map(a=>{const d=dipById(a.dipId);return`<div class="scad-item"><div>${ic[a.tipo]||''} <b>${d?d.nome:'?'}</b><br><span style="font-size:11px;color:var(--text2)">${fd(a.dal)} → ${fd(a.al)}</span></div><span class="badge ${bc[a.tipo]||'b-blue'}">${a.tipo}</span></div>`;}).join(''):'<div style="color:var(--text2);font-size:13px">🎉 Tutti presenti questa settimana</div>';
+}
+function delAss(id){if(!confirm('Eliminare?'))return;DB.assenze=DB.assenze.filter(a=>a.id!==id);save();renderFerie();}
+
+// ══════════════════════════════════════
+//  LAVORI
+// ══════════════════════════════════════
+const ricL={7:'Sett.',14:'2 Sett.',21:'3 Sett.',30:'Mens.',60:'2 Mesi',180:'6 Mesi',365:'Ann.',no:'—'};
+function renderLav(filtro='',stato=''){
+  let lista=[...DB.lavori];
+  if(filtro)lista=lista.filter(l=>l.nome.toLowerCase().includes(filtro.toLowerCase())||(l.cli&&l.cli.toLowerCase().includes(filtro.toLowerCase()))||(l.ind&&l.ind.toLowerCase().includes(filtro.toLowerCase()))||l.dips.some(id=>{const d=dipById(id);return d&&d.nome.toLowerCase().includes(filtro.toLowerCase());}));
+  if(stato&&stato!=='tutti')lista=lista.filter(l=>l.stato===stato);
+  const oggi=toDS(new Date());
+  const urg=DB.lavori.filter(l=>l.stato==='attivo'&&l.data<=oggi);
+  const al=document.getElementById('alert-lav');
+  al.textContent=urg.length?`⚠️ ${urg.length} lavori scaduti oggi: ${urg.map(l=>l.nome).join(', ')}`:' ✅ Nessun lavoro in scadenza urgente';
+  al.className=`alert ${urg.length?'alert-warn':'alert-green'}`;
+  document.getElementById('tb-lav').innerHTML=lista.map(l=>{
+    const nomi=l.dips.map(id=>{const d=dipById(id);return d?d.nome:'?';}).join(', ');
+    const diff=Math.ceil((new Date(l.data)-new Date())/864e5);
+    const ds=diff<=0?'gg-urg':diff<=7?'gg-soon':'gg-ok';
+    return`<tr>
+      <td><b>${l.nome}</b>${l.note?`<br><span style="font-size:11px;color:var(--text2)">${l.note}</span>`:''}</td>
+      <td>${l.cli||'—'}<br><span style="font-size:11px;color:var(--text2)">${l.tel||''}</span></td>
+      <td style="font-size:12px">${l.ind||'—'}</td>
+      <td style="font-size:12px">${nomi||'—'}</td>
+      <td class="scad-gg ${ds}" style="font-family:'DM Mono',monospace;font-size:12px">${fd(l.data)}<br><span style="font-size:10px">${diff<=0?'OGGI':diff+'gg'}</span></td>
+      <td>${l.ric&&l.ric!=='no'?`<span class="ric-badge">${ricL[l.ric]||l.ric+'gg'}</span>`:'—'}</td>
+      <td>${l.imp?'€'+Number(l.imp).toFixed(2):'—'}</td>
+      <td><span class="badge ${l.stato==='attivo'?'b-green':'b-blue'}">${l.stato}</span></td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-secondary btn-sm" onclick="editLav(${l.id})">✏️</button>
+        <button class="btn btn-primary btn-sm" onclick="compLav(${l.id})">✅</button>
+        <button class="btn btn-danger btn-sm" onclick="delLav(${l.id})">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+  const comp=DB.lavori.filter(l=>l.stato==='completato');
+  document.getElementById('storico-lav').innerHTML=comp.length?`<div style="display:flex;flex-wrap:wrap;gap:10px">${comp.map(l=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;min-width:160px"><div style="font-weight:600;font-size:13px">${l.nome}</div><div style="font-size:12px;color:var(--text2)">${l.cli||''}</div><div style="font-size:11px;color:var(--text2)">${fd(l.data)}</div>${l.imp?`<div style="font-size:13px;color:var(--green)">€${Number(l.imp).toFixed(2)}</div>`:''}</div>`).join('')}</div>`:'<div style="color:var(--text2);font-size:13px">Nessun lavoro completato</div>';
+}
+function resetLav(){lavDipSel=[];document.getElementById('l-dip-tags').innerHTML='';['l-id','l-nome','l-cli','l-tel','l-imp','l-ind','l-note'].forEach(id=>document.getElementById(id).value='');document.getElementById('l-data').value='';document.getElementById('l-ric').value='no';}
+function salvaLav(){
+  const id=document.getElementById('l-id').value;
+  const obj={id:id?parseInt(id):Date.now(),nome:document.getElementById('l-nome').value.trim(),cli:document.getElementById('l-cli').value.trim(),tel:document.getElementById('l-tel').value.trim(),imp:parseFloat(document.getElementById('l-imp').value)||0,ind:document.getElementById('l-ind').value.trim(),data:document.getElementById('l-data').value,ric:document.getElementById('l-ric').value,dips:[...lavDipSel],note:document.getElementById('l-note').value.trim(),stato:'attivo'};
+  if(!obj.nome||!obj.data){alert('Inserisci nome e data');return;}
+  if(id){const i=DB.lavori.findIndex(l=>l.id===parseInt(id));if(i>=0)DB.lavori[i]=obj;}else DB.lavori.push(obj);
+  save();closeM('m-lav');renderLav();
+}
+function editLav(id){const l=DB.lavori.find(x=>x.id===id);if(!l)return;lavDipSel=[...l.dips];resetLav();document.getElementById('l-id').value=l.id;document.getElementById('l-nome').value=l.nome;document.getElementById('l-cli').value=l.cli||'';document.getElementById('l-tel').value=l.tel||'';document.getElementById('l-imp').value=l.imp||'';document.getElementById('l-ind').value=l.ind||'';document.getElementById('l-data').value=l.data;document.getElementById('l-ric').value=l.ric||'no';document.getElementById('l-note').value=l.note||'';renderLavTags();openM('m-lav');}
+function compLav(id){
+  const i=DB.lavori.findIndex(l=>l.id===id);if(i<0)return;
+  const l=DB.lavori[i];
+  if(l.ric&&l.ric!=='no'){const d=new Date(l.data);d.setDate(d.getDate()+parseInt(l.ric));DB.lavori[i].data=toDS(d);alert(`Completato! Prossima data: ${fd(toDS(d))}`);}
+  else DB.lavori[i].stato='completato';
+  save();renderLav();
+}
+function delLav(id){if(!confirm('Eliminare?'))return;DB.lavori=DB.lavori.filter(l=>l.id!==id);save();renderLav();}
+function renderLavTags(){document.getElementById('l-dip-tags').innerHTML=lavDipSel.map(id=>{const d=dipById(id);return d?`<span class="tag active">${d.nome} <span onclick="remLavDip(${id})" style="cursor:pointer">✕</span></span>`:''}).join('');}
+function remLavDip(id){lavDipSel=lavDipSel.filter(x=>x!==id);renderLavTags();}
+
+// ══════════════════════════════════════
+//  MATERIALI
+// ══════════════════════════════════════
+function populateMatFilter(){
+  const sel=document.getElementById('mat-dip-filter');
+  sel.innerHTML='<option value="">Tutti i dipendenti</option>'+DB.dipendenti.map(d=>`<option value="${d.id}">${d.nome}</option>`).join('');
+}
+function renderMat(filtro=''){
+  const dipF=document.getElementById('mat-dip-filter')?.value||'';
+  const {dal,al}=getMatDateRange();
+  let lista=[...DB.materiali].sort((a,b)=>b.data.localeCompare(a.data));
+  if(matVista!=='tutti') lista=lista.filter(m=>m.data>=dal&&m.data<=al);
+  if(matFiltroStato) lista=lista.filter(m=>m.stato===matFiltroStato);
+  if(dipF) lista=lista.filter(m=>m.dipId===parseInt(dipF));
+  if(filtro){const f=filtro.toLowerCase();lista=lista.filter(m=>{const d=dipById(m.dipId);return(d&&d.nome.toLowerCase().includes(f))||m.luogo?.toLowerCase().includes(f)||m.testo?.toLowerCase().includes(f);});}
+  const stC={'in-attesa':'b-yellow',consegnato:'b-green',parziale:'b-orange'};
+  const stL={'in-attesa':'⏳ In attesa',consegnato:'✅ Consegnato',parziale:'🔶 Parziale'};
+  // Stats dipendente
+  const statsEl=document.getElementById('lista-mat');
+  if(!lista.length){statsEl.innerHTML='<div style="color:var(--text2);text-align:center;padding:30px;font-size:14px">📭 Nessuna richiesta trovata</div>';return;}
+  statsEl.innerHTML=lista.map(m=>{
+    const d=dipById(m.dipId);
+    const totaleDip=DB.materiali.filter(x=>x.dipId===m.dipId).length;
+    return`<div class="mat-card">
+      <div class="mat-header">
+        <div class="mat-info">
+          <div class="mat-nome">👤 ${d?d.nome:'?'}</div>
+          <div class="mat-meta">📅 ${fd(m.data)} ${m.luogo?`&nbsp;·&nbsp; 📍 ${m.luogo}`:''}&nbsp;·&nbsp; <b>${totaleDip}</b> richieste totali</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+          <span class="badge ${stC[m.stato]||'b-blue'}">${stL[m.stato]||m.stato}</span>
+          <select class="btn btn-secondary btn-sm" style="font-family:inherit;font-size:11px" onchange="cambiaStatoMat(${m.id},this.value)">
+            <option value="in-attesa" ${m.stato==='in-attesa'?'selected':''}>⏳ In attesa</option>
+            <option value="consegnato" ${m.stato==='consegnato'?'selected':''}>✅ Consegnato</option>
+            <option value="parziale" ${m.stato==='parziale'?'selected':''}>🔶 Parziale</option>
+          </select>
+        </div>
+      </div>
+      <div class="mat-testo" id="testo-${m.id}">${escH(m.testo||'')}<button class="copy-btn" id="cbtn-${m.id}" onclick="copyMat(${m.id})">📋 Copia</button></div>
+      ${m.note?`<div style="font-size:12px;color:var(--text2);margin-top:8px">📝 ${m.note}</div>`:''}
+      <div class="mat-footer">
+        <span></span>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary btn-sm" onclick="editMat(${m.id})">✏️ Modifica</button>
+          <button class="btn btn-danger btn-sm" onclick="delMat(${m.id})">🗑 Elimina</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function copyMat(id){
+  const m=DB.materiali.find(x=>x.id===id);if(!m)return;
+  navigator.clipboard.writeText(m.testo||'').then(()=>{
+    const btn=document.getElementById(`cbtn-${id}`);if(!btn)return;
+    btn.textContent='✅ Copiato!';btn.className='copy-btn copied';
+    setTimeout(()=>{btn.textContent='📋 Copia';btn.className='copy-btn';},2000);
+  }).catch(()=>{const ta=document.createElement('textarea');ta.value=m.testo;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);alert('Testo copiato!');});
+}
+function cambiaStatoMat(id,stato){const i=DB.materiali.findIndex(m=>m.id===id);if(i>=0){DB.materiali[i].stato=stato;save();renderMat(document.getElementById('mat-search').value);}}
+function resetMat(){['mat-id','mat-luogo','mat-testo','mat-note'].forEach(id=>document.getElementById(id).value='');document.getElementById('mat-dip').value='';document.getElementById('mat-data').value=toDS(new Date());document.getElementById('mat-stato').value='in-attesa';}
+function salvaMat(){
+  const id=document.getElementById('mat-id').value;
+  const nome=document.getElementById('mat-dip').value.trim();
+  const d=DB.dipendenti.find(x=>x.nome.toLowerCase()===nome.toLowerCase());
+  if(!d){alert('Dipendente non trovato');return;}
+  const testo=document.getElementById('mat-testo').value.trim();
+  if(!testo){alert('Inserisci il testo della richiesta');return;}
+  const obj={id:id?parseInt(id):Date.now(),dipId:d.id,data:document.getElementById('mat-data').value,luogo:document.getElementById('mat-luogo').value.trim(),testo,stato:document.getElementById('mat-stato').value,note:document.getElementById('mat-note').value.trim()};
+  if(id){const i=DB.materiali.findIndex(m=>m.id===parseInt(id));if(i>=0)DB.materiali[i]=obj;}else DB.materiali.push(obj);
+  save();closeM('m-mat');renderMat();renderDB();
+}
+function editMat(id){const m=DB.materiali.find(x=>x.id===id);if(!m)return;const d=dipById(m.dipId);resetMat();document.getElementById('mat-id').value=m.id;document.getElementById('mat-dip').value=d?d.nome:'';document.getElementById('mat-data').value=m.data;document.getElementById('mat-luogo').value=m.luogo||'';document.getElementById('mat-testo').value=m.testo||'';document.getElementById('mat-stato').value=m.stato||'in-attesa';document.getElementById('mat-note').value=m.note||'';openM('m-mat');}
+function delMat(id){if(!confirm('Eliminare questa richiesta?'))return;DB.materiali=DB.materiali.filter(m=>m.id!==id);save();renderMat();}
+
+// ══════════════════════════════════════
+//  AGENDA
+// ══════════════════════════════════════
+function renderAg(){
+  const tit=document.getElementById('ag-title');
+  const cont=document.getElementById('ag-content');
+  if(agVista==='giorno'){
+    tit.textContent=agDate.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
+    const ds=toDS(agDate);
+    const ev=DB.eventi.filter(e=>e.dat===ds).sort((a,b)=>a.ora.localeCompare(b.ora));
+    const ass=DB.assenze.filter(a=>a.dal<=ds&&a.al>=ds);
+    let h='';
+    ass.forEach(a=>{const d=dipById(a.dipId);h+=`<div class="ev-body ferie" style="margin-bottom:8px">🏖️ ${d?d.nome:'?'} — ${a.tipo}</div>`;});
+    ev.forEach(e=>h+=`<div class="ev-slot"><div class="ev-time">${e.ora||'--:--'}</div><div class="ev-body ${e.tipo}"><b>${e.tit}</b>${e.det?`<br><span style="color:var(--text2);font-size:12px">${e.det}</span>`:''}</div></div>`);
+    cont.innerHTML=h||'<div style="color:var(--text2);font-size:13px">Nessun evento</div>';
+  } else if(agVista==='settimana'){
+    const {lun}=settimana(agDate);
+    tit.textContent='Settimana del '+fd(lun);
+    let h='';
+    for(let i=0;i<7;i++){const d=new Date(lun);d.setDate(d.getDate()+i);const ds=toDS(d);const ev=DB.eventi.filter(e=>e.dat===ds);const ass=DB.assenze.filter(a=>a.dal<=ds&&a.al>=ds);const g=d.toLocaleDateString('it-IT',{weekday:'short',day:'numeric'});h+=`<div style="margin-bottom:8px"><div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:3px">${g}</div>`;ass.forEach(a=>{const dp=dipById(a.dipId);h+=`<div style="font-size:11px;color:var(--yellow)">🏖️ ${dp?dp.nome:'?'}</div>`;});ev.forEach(e=>h+=`<div style="font-size:12px;padding:4px 8px;background:var(--surface2);border-radius:4px;margin-bottom:2px">${e.ora} ${e.tit}</div>`);if(!ev.length&&!ass.length)h+='<div style="font-size:12px;color:var(--border)">—</div>';h+='</div>';}
+    cont.innerHTML=h;
+  } else {
+    const m=agDate.getMonth(),y=agDate.getFullYear();
+    tit.textContent=agDate.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+    const gg=new Date(y,m+1,0).getDate();const off=(new Date(y,m,1).getDay()+6)%7;
+    let h='<div class="cal-grid">'+['Lu','Ma','Me','Gi','Ve','Sa','Do'].map(g=>`<div class="cal-head">${g}</div>`).join('');
+    for(let i=0;i<off;i++)h+='<div class="cal-day other"></div>';
+    for(let g=1;g<=gg;g++){const ds=`${y}-${String(m+1).padStart(2,'0')}-${String(g).padStart(2,'0')}`;const hasEv=DB.eventi.some(e=>e.dat===ds)||DB.assenze.some(a=>a.dal<=ds&&a.al>=ds);h+=`<div class="cal-day ${ds===toDS(new Date())?'today':''} ${hasEv?'has-dot':''}" onclick="goDay('${ds}')">${g}</div>`;}
+    cont.innerHTML=h+'</div>';
+  }
+  const ds=toDS(agDate);
+  const ev=DB.eventi.filter(e=>e.dat===ds);
+  document.getElementById('ev-list').innerHTML=ev.length?ev.map(e=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px"><span>${e.ora} <b>${e.tit}</b></span><button class="btn btn-danger btn-sm" onclick="delEv(${e.id})">🗑</button></div>`).join(''):'';
+}
+function setVista(v,el){agVista=v;document.querySelectorAll('.tag').forEach(t=>t.classList.remove('active'));el.classList.add('active');renderAg();}
+function navAg(d){if(agVista==='giorno')agDate.setDate(agDate.getDate()+d);else if(agVista==='settimana')agDate.setDate(agDate.getDate()+d*7);else agDate.setMonth(agDate.getMonth()+d);renderAg();}
+function goDay(ds){agDate=new Date(ds);agVista='giorno';document.querySelectorAll('.tag').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.tag')[0].classList.add('active');renderAg();}
+function resetEv(){['ev-id','ev-tit','ev-det'].forEach(id=>document.getElementById(id).value='');document.getElementById('ev-dat').value=toDS(new Date());document.getElementById('ev-ora').value='';document.getElementById('ev-tipo').value='nota';}
+function salvaEv(){const tit=document.getElementById('ev-tit').value.trim();const dat=document.getElementById('ev-dat').value;if(!tit||!dat){alert('Inserisci titolo e data');return;}DB.eventi.push({id:Date.now(),tit,dat,ora:document.getElementById('ev-ora').value,tipo:document.getElementById('ev-tipo').value,det:document.getElementById('ev-det').value});save();closeM('m-ev');renderAg();renderDB();}
+function delEv(id){DB.eventi=DB.eventi.filter(e=>e.id!==id);save();renderAg();}
+function salvaNoteS(){DB.noteS=document.getElementById('note-sost').value;save();const btn=event.target;btn.textContent='✅ Salvato!';setTimeout(()=>btn.textContent='💾 Salva Note',2000);}
+
+
+// ══════════════════════════════════════
+//  CONDOMINI — NUOVA VERSIONE
+// ══════════════════════════════════════
+let condModo = 'dipendente';
+
+function setCondModo(modo, el) {
+  condModo = modo;
+  document.querySelectorAll('#cond-modo-dip,#cond-modo-amm,#cond-modo-tutti').forEach(b=>b.classList.remove('active'));
+  if(el) el.classList.add('active');
+  const ph = {dipendente:'👤 Scrivi nome dipendente...', amministratore:'🏛️ Scrivi nome amministratore...', tutti:'🔍 Cerca condominio, indirizzo...'};
+  const inp = document.getElementById('cond-search-main');
+  if(inp) { inp.placeholder = ph[modo]; inp.value=''; }
+  renderCondSearch('');
+}
+
+function renderCondSearch(query) {
+  const freq = document.getElementById('cond-freq-filter')?.value||'';
+  const giorno = document.getElementById('cond-giorno-filter')?.value||'';
+  const q = query.toLowerCase().trim();
+
+  // Autocomplete suggestions
+  const acList = document.getElementById('cond-ac-list');
+  if(q.length>=1 && condModo!=='tutti') {
+    let sugg = [];
+    if(condModo==='dipendente') {
+      sugg = DB.dipendenti.filter(d=>d.nome.toLowerCase().includes(q)).slice(0,8);
+      acList.innerHTML = sugg.map(d=>{
+        const n = DB.condomini.filter(c=>c.dipId===d.id).length;
+        return `<div class="ac-item" onclick="selectCondSearch('${d.nome}')"><b>${d.nome}</b> <span style="color:var(--text2);font-size:11px">${n} condomini</span></div>`;
+      }).join('');
+    } else {
+      const amms = [...new Set(DB.condomini.map(c=>c.amm).filter(a=>a&&a.toLowerCase().includes(q)))].slice(0,8);
+      acList.innerHTML = amms.map(a=>{
+        const n = DB.condomini.filter(c=>c.amm===a).length;
+        return `<div class="ac-item" onclick="selectCondSearch('${a}')"><b>${a}</b> <span style="color:var(--text2);font-size:11px">${n} condomini</span></div>`;
+      }).join('');
+    }
+    acList.style.display = acList.innerHTML ? 'block' : 'none';
+  } else { acList.style.display='none'; }
+
+  // Filter condomini
+  let lista = [...DB.condomini];
+  if(freq) lista = lista.filter(c=>c.freq===freq);
+  if(giorno) lista = lista.filter(c=>c.giorni&&c.giorni.includes(giorno));
+  if(q) {
+    if(condModo==='dipendente') {
+      const dips = DB.dipendenti.filter(d=>d.nome.toLowerCase().includes(q));
+      lista = lista.filter(c=>dips.some(d=>d.id===c.dipId));
+    } else if(condModo==='amministratore') {
+      lista = lista.filter(c=>c.amm&&c.amm.toLowerCase().includes(q));
+    } else {
+      lista = lista.filter(c=>
+        c.nome.toLowerCase().includes(q)||
+        c.ind.toLowerCase().includes(q)||
+        (c.amm&&c.amm.toLowerCase().includes(q))||
+        (dipById(c.dipId)&&dipById(c.dipId).nome.toLowerCase().includes(q))
+      );
+    }
+  }
+
+  renderCondGriglia(lista);
+}
+
+function selectCondSearch(val) {
+  document.getElementById('cond-search-main').value = val;
+  document.getElementById('cond-ac-list').style.display='none';
+  renderCondSearch(val);
+}
+
+function initCond() {
+  renderCondSearch('');
+}
+
+function renderCondGriglia(lista) {
+  // Stats
+  const stats = document.getElementById('cond-stats');
+  const totPerFreq = Object.keys(freqInfo).map(f=>{
+    const n=DB.condomini.filter(c=>c.freq===f).length;
+    if(!n)return'';
+    return `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:3px 10px;font-size:11px"><span style="width:8px;height:8px;border-radius:50%;background:${freqInfo[f].color};display:inline-block"></span>${freqInfo[f].short}: <b>${n}</b></span>`;
+  }).filter(Boolean).join('');
+  stats.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:12px;color:var(--text2)">Totale DB: <b style="color:var(--text)">${DB.condomini.length}</b> | Mostrati: <b style="color:var(--accent)">${lista.length}</b></span>${totPerFreq}</div>`;
+
+  if(!lista.length){
+    document.getElementById('cond-grid').innerHTML='<div style="color:var(--text2);text-align:center;padding:40px;font-size:14px">🏘️ Nessun condominio trovato</div>';
+    return;
+  }
+
+  // Group by dipendente or amm depending on mode
+  const grouped = {};
+  lista.forEach(c=>{
+    let key, label;
+    if(condModo==='amministratore') {
+      key = c.amm||'_nessuno';
+      label = c.amm||'Nessun amministratore';
+    } else {
+      key = c.dipId||'_nessuno';
+      const d = dipById(parseInt(c.dipId));
+      label = d ? d.nome : 'Non assegnato';
+    }
+    if(!grouped[key]) grouped[key]={label,items:[]};
+    grouped[key].items.push(c);
+  });
+
+  const freqColors={'2sett':'#e2e8f0','1sett':'#f87171','2mese':'#60a5fa','1mese':'#4ade80','3sett':'#c084fc'};
+
+  let html = '';
+  Object.entries(grouped).sort((a,b)=>a[1].label.localeCompare(b[1].label)).forEach(([key,grp])=>{
+    html+=`<div style="margin-bottom:20px">
+      <div style="font-size:13px;font-weight:700;color:var(--text2);margin-bottom:8px;padding:8px 12px;background:var(--surface2);border-radius:8px;display:flex;justify-content:space-between">
+        <span>${condModo==='amministratore'?'🏛️':'👤'} ${grp.label}</span>
+        <span style="font-weight:400">${grp.items.length} condomini</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px">`;
+    grp.items.forEach(c=>{
+      const fi=freqInfo[c.freq]||{label:c.freq,color:'#888'};
+      const fc=freqColors[c.freq]||'#888';
+      const giorniHtml=(c.giorni||[]).map(g=>`<span style="display:inline-block;padding:1px 7px;border-radius:4px;font-size:10px;font-weight:600;background:var(--surface);border:1px solid var(--border)">${giorniL[g]||g}</span>`).join(' ');
+      const dipN = dipById(c.dipId);
+      html+=`<div style="border-radius:8px;padding:12px;background:var(--surface2);border:1px solid var(--border);border-left:4px solid ${fc}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px">
+          <div>
+            <div style="font-weight:700;font-size:13px">${c.nome}</div>
+            <div style="font-size:11px;color:var(--text2);margin-top:2px">📍 ${c.ind}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
+            <span style="display:inline-flex;align-items:center;font-size:10px;font-weight:700;gap:3px"><span style="width:7px;height:7px;border-radius:50%;background:${fc};display:inline-block"></span>${fi.label}</span>
+            <div style="display:flex;gap:3px">
+              <button class="btn btn-secondary btn-sm" style="padding:3px 7px;font-size:11px" onclick="editCond(${c.id})">✏️</button>
+              <button class="btn btn-danger btn-sm" style="padding:3px 7px;font-size:11px" onclick="delCond(${c.id})">🗑</button>
+            </div>
+          </div>
+        </div>
+        ${c.amm&&condModo!=='amministratore'?`<div style="font-size:11px;color:var(--text2)">🏛️ ${c.amm}${c.tel?' · '+c.tel:''}</div>`:''}
+        ${dipN&&condModo==='amministratore'?`<div style="font-size:11px;color:var(--text2)">👤 ${dipN.nome}</div>`:''}
+        ${giorniHtml?`<div style="margin-top:7px;display:flex;gap:4px;flex-wrap:wrap">${giorniHtml}</div>`:''}
+        ${c.note?`<div style="font-size:11px;color:var(--text2);margin-top:5px">📝 ${c.note}</div>`:''}
+      </div>`;
+    });
+    html+='</div></div>';
+  });
+  document.getElementById('cond-grid').innerHTML = html;
+}
+
+// ── IMPORT INCOLLA ──
+function previewCondImport() {
+  const text = document.getElementById('cond-paste-area').value.trim();
+  if(!text) { alert('Incolla prima il contenuto da Excel'); return; }
+  const rows = parseExcelPaste(text);
+  const prev = document.getElementById('import-cond-preview');
+  if(!rows.length) { prev.innerHTML='<div style="color:var(--red);font-size:13px">Nessuna riga trovata</div>'; return; }
+  prev.innerHTML=`<div class="alert alert-green">✅ Trovate <b>${rows.length}</b> righe pronte per l'importazione</div>
+    <div style="font-size:12px;color:var(--text2);max-height:120px;overflow-y:auto;background:var(--surface2);border-radius:6px;padding:8px">
+    ${rows.slice(0,5).map(r=>`<div style="padding:2px 0;border-bottom:1px solid var(--border)">${r[0]||'?'} — ${r[2]||'—'} — ${r[4]||'—'}</div>`).join('')}
+    ${rows.length>5?`<div style="color:var(--text2);padding-top:4px">...e altri ${rows.length-5}</div>`:''}
+    </div>`;
+}
+
+function parseExcelPaste(text) {
+  return text.split('\n').map(r=>r.split('\t')).filter(r=>r[0]&&r[0].trim());
+}
+
+function eseguiImportCond() {
+  const text = document.getElementById('cond-paste-area').value.trim();
+  if(!text) { alert('Incolla prima il contenuto'); return; }
+  const rows = parseExcelPaste(text);
+  let added=0, skipped=0;
+  rows.forEach((r,i)=>{
+    const nome = String(r[0]||'').trim();
+    if(!nome) return;
+    if(DB.condomini.find(c=>c.nome.toLowerCase()===nome.toLowerCase())) { skipped++; return; }
+    const dipNome = String(r[4]||'').trim();
+    const dip = DB.dipendenti.find(d=>d.nome.toLowerCase()===dipNome.toLowerCase());
+    const giorni = String(r[6]||'').split(',').map(g=>g.trim().toLowerCase()).filter(g=>['lun','mar','mer','gio','ven','sab'].includes(g));
+    const freqVal = String(r[5]||'1sett').trim().toLowerCase();
+    const freqMap = {'3':'3sett','2':'2sett','1':'1sett','2m':'2mese','1m':'1mese'};
+    DB.condomini.push({
+      id:Date.now()+i,
+      nome,
+      ind:String(r[1]||'').trim(),
+      amm:String(r[2]||'').trim(),
+      tel:String(r[3]||'').trim(),
+      dipId:dip?dip.id:null,
+      freq:freqMap[freqVal]||freqVal||'1sett',
+      giorni,
+      note:String(r[7]||'').trim(),
+    });
+    added++;
+  });
+  save();
+  closeM('m-import-cond');
+  renderCondSearch('');
+  alert(`✅ Importazione completata!\n${added} condomini aggiunti\n${skipped} già presenti (saltati)`);
+}
+
+// Override old importaCondominiExcel
+function importaCondominiExcel() { openM('m-import-cond'); }
+
+
+// ══════════════════════════════════════
+//  MATERIALI EXPORT EXCEL
+// ══════════════════════════════════════
+function exportMatExcel() {
+  const stL = {'in-attesa':'In attesa', consegnato:'Consegnato', parziale:'Parziale'};
+  const ws_data = [['Dipendente','Data','Luogo','Testo Richiesta','Stato','Note']];
+  [...DB.materiali].sort((a,b)=>b.data.localeCompare(a.data)).forEach(m => {
+    const d = dipById(m.dipId);
+    ws_data.push([d?d.nome:'?', m.data, m.luogo||'', m.testo||'', stL[m.stato]||m.stato, m.note||'']);
+  });
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(ws_data);
+  ws['!cols'] = [{wch:18},{wch:12},{wch:20},{wch:40},{wch:14},{wch:20}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Materiali');
+  XLSX.writeFile(wb, 'materiali-ever.xlsx');
+}
+
+
+// ══════════════════════════════════════
+//  MATERIALI VISTA & FILTRI
+// ══════════════════════════════════════
+let matVista = 'tutti';
+let matFiltroStato = '';
+
+function setMatVista(v, el) {
+  matVista = v;
+  document.querySelectorAll('#mat-v-tutti,#mat-v-oggi,#mat-v-sett').forEach(b=>b.classList.remove('active'));
+  if(el) el.classList.add('active');
+  renderMat(document.getElementById('mat-search').value);
+  renderMatRiepilogo();
+}
+
+function toggleMatFilter(stato, el) {
+  if(matFiltroStato === stato) { matFiltroStato = ''; el.classList.remove('active'); }
+  else {
+    matFiltroStato = stato;
+    document.querySelectorAll('#mat-f-attesa,#mat-f-cons').forEach(b=>b.classList.remove('active'));
+    el.classList.add('active');
+  }
+  renderMat(document.getElementById('mat-search').value);
+}
+
+function getMatDateRange() {
+  const oggi = toDS(new Date());
+  if(matVista === 'oggi') return {dal: oggi, al: oggi};
+  if(matVista === 'settimana') return settimana(new Date());
+  return {dal: '0000-00-00', al: '9999-99-99'};
+}
+
+function renderMatRiepilogo() {
+  const rie = document.getElementById('mat-riepilogo');
+  if(!rie) return;
+  if(matVista === 'tutti') { rie.innerHTML=''; return; }
+  const {dal, al} = getMatDateRange();
+  const lista = DB.materiali.filter(m => m.data >= dal && m.data <= al);
+  if(!lista.length) { rie.innerHTML='<div class="alert alert-info">Nessuna richiesta nel periodo selezionato</div>'; return; }
+
+  // Group by dipendente
+  const byDip = {};
+  lista.forEach(m => {
+    const key = m.dipId || 0;
+    if(!byDip[key]) byDip[key] = [];
+    byDip[key].push(m);
+  });
+
+  const periodo = matVista === 'oggi'
+    ? 'Oggi — ' + new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})
+    : 'Settimana ' + fd(dal) + ' → ' + fd(al);
+
+  let html = `<div class="card" style="border:2px solid var(--accent);padding:16px;margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div style="font-weight:700;font-size:15px">📋 Riepilogo Consegne — ${periodo}</div>
+      <span class="badge b-blue">${lista.length} richieste · ${lista.filter(m=>m.stato==='in-attesa').length} in attesa</span>
+    </div>`;
+
+  Object.entries(byDip).forEach(([dipId, mats]) => {
+    const d = dipById(parseInt(dipId));
+    const inAttesa = mats.filter(m=>m.stato==='in-attesa').length;
+    html += `<div style="background:var(--surface2);border-radius:8px;padding:14px;margin-bottom:10px;border-left:4px solid ${inAttesa>0?'var(--orange)':'var(--green)'}">
+      <div style="font-weight:700;font-size:13px;margin-bottom:8px">👤 ${d?d.nome:'?'}
+        ${inAttesa>0?`<span class="badge b-orange" style="margin-left:8px">${inAttesa} da consegnare</span>`:'<span class="badge b-green" style="margin-left:8px">✅ tutto consegnato</span>'}
+      </div>`;
+    mats.forEach(m => {
+      const stC = {'in-attesa':'b-yellow',consegnato:'b-green',parziale:'b-orange'};
+      const stL = {'in-attesa':'⏳ In attesa','consegnato':'✅ Consegnato','parziale':'🔶 Parziale'};
+      html += `<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:8px;background:var(--surface);border-radius:6px;margin-bottom:6px;gap:10px">
+        <div style="flex:1">
+          <div style="font-size:12px;color:var(--text2);margin-bottom:4px">📍 ${m.luogo||'—'} · ${fd(m.data)}</div>
+          <div style="font-size:12px;white-space:pre-wrap;line-height:1.5">${escH(m.testo||'')}</div>
+        </div>
+        <div style="flex-shrink:0">
+          <span class="badge ${stC[m.stato]||'b-blue'}">${stL[m.stato]||m.stato}</span>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  html += '</div>';
+  rie.innerHTML = html;
+}
+
+function stampaMatPDF() {
+  renderMatRiepilogo();
+  setTimeout(() => stampaPagina('materiali'), 100);
+}
+
+
+function previewDipImport() {
+  const text = document.getElementById('dip-paste-area').value.trim();
+  if(!text) { alert('Incolla prima il contenuto'); return; }
+  const rows = parseExcelPaste(text);
+  const prev = document.getElementById('import-dip-preview');
+  if(!rows.length) { prev.innerHTML='<div style="color:var(--red);font-size:13px">Nessuna riga trovata</div>'; return; }
+  prev.innerHTML=`<div class="alert alert-green">✅ Trovate <b>${rows.length}</b> righe</div>
+    <div style="font-size:12px;background:var(--surface2);border-radius:6px;padding:8px;max-height:100px;overflow-y:auto">
+    ${rows.slice(0,4).map(r=>`<div style="padding:2px 0;border-bottom:1px solid var(--border)">${r[0]||'?'} — ${r[2]||'?'}h — ${r[5]||'?'}</div>`).join('')}
+    ${rows.length>4?`<div style="color:var(--text2)">...e altri ${rows.length-4}</div>`:''}
+    </div>`;
+}
+function eseguiImportDip() {
+  const text = document.getElementById('dip-paste-area').value.trim();
+  if(!text) { alert('Incolla prima il contenuto'); return; }
+  const rows = parseExcelPaste(text);
+  let added=0, skipped=0;
+  rows.forEach((r,i)=>{
+    const nome = String(r[0]||'').trim();
+    if(!nome) return;
+    if(DB.dipendenti.find(d=>d.nome.toLowerCase()===nome.toLowerCase())) { skipped++; return; }
+    DB.dipendenti.push({
+      id:Date.now()+i,
+      nome,
+      tel:String(r[1]||'').trim(),
+      ore:parseFloat(r[2])||6.67,
+      entr:String(r[3]||'07:00').trim(),
+      usc:String(r[4]||'13:40').trim(),
+      tipo:String(r[5]||'fulltime').trim().toLowerCase(),
+      ftot:parseInt(r[6])||26,
+      fusa:parseInt(r[7])||0,
+    });
+    added++;
+  });
+  save(); closeM('m-import-dip'); renderDip(); populateMatFilter();
+  alert(`✅ ${added} dipendenti aggiunti, ${skipped} già presenti (saltati)`);
+}
+function importaDipExcel() { openM('m-import-dip'); }
+
+function eseguiImportPres() {
+  const text = document.getElementById('pres-paste-area').value.trim();
+  if(!text) { alert('Incolla prima il contenuto'); return; }
+  const m = parseInt(document.getElementById('pr-mese').value);
+  const a = parseInt(document.getElementById('pr-anno').value);
+  const rows = parseExcelPaste(text);
+  let updated=0;
+  rows.forEach(r=>{
+    const nome=String(r[0]||'').trim();
+    if(!nome)return;
+    const dip=DB.dipendenti.find(d=>d.nome.toLowerCase()===nome.toLowerCase());
+    if(!dip)return;
+    for(let g=1;g<r.length;g++){
+      const val=String(r[g]||'').trim().toUpperCase();
+      if(!val||val==='P')continue;
+      const ds=`${a}-${String(m+1).padStart(2,'0')}-${String(g).padStart(2,'0')}`;
+      const key=`${dip.id}_${ds}`;
+      let tipo='presente',str=0;
+      if(val==='F')tipo='ferie';
+      else if(val==='PER'||val==='PE')tipo='permesso';
+      else if(val==='M'||val==='MAL')tipo='malattia';
+      else if(val==='A')tipo='assente';
+      else if(val.startsWith('S')){tipo='straordinario';str=parseFloat(val.slice(1))||0;}
+      DB.presenze[key]={tipo,str};
+      updated++;
+    }
+  });
+  save();closeM('m-import-pres');renderPres();
+  alert(`✅ ${updated} celle presenze aggiornate`);
+}
+function importaPresenzeExcel() { openM('m-import-pres'); }
+
+// ══════════════════════════════════════
+//  FESTIVI
+// ══════════════════════════════════════
+const FESTIVI_IT = [
+  '01-01','06-01','25-04','01-05','02-06',
+  '15-08','01-11','08-12','25-12','26-12'
+];
+const GIORNI_MAP = {0:'dom',1:'lun',2:'mar',3:'mer',4:'gio',5:'ven',6:'sab'};
+const GIORNI_NOMI = {lun:'Lunedì',mar:'Martedì',mer:'Mercoledì',gio:'Giovedì',ven:'Venerdì',sab:'Sabato',dom:'Domenica'};
+
+function isFestivo(ds){
+  const d=new Date(ds);const mmdd=ds.substring(5);
+  if(d.getDay()===0)return'Domenica';
+  if(FESTIVI_IT.includes(mmdd)){
+    const nomi={'01-01':'Capodanno','06-01':'Epifania','25-04':'Liberazione','01-05':'Festa del Lavoro','02-06':'Repubblica','15-08':'Ferragosto','01-11':'Ognissanti','08-12':'Immacolata','25-12':'Natale','26-12':'S.Stefano'};
+    return nomi[mmdd]||'Festivo';
+  }
+  return null;
+}
+
+function calcolaFestivi(){
+  const ds=document.getElementById('fes-data').value;
+  if(!ds){document.getElementById('fes-result').innerHTML='<div style="color:var(--red);font-size:13px">Inserisci una data</div>';return;}
+  const d=new Date(ds);const giorno=GIORNI_MAP[d.getDay()];
+  const festivoNome=isFestivo(ds);
+  const res=document.getElementById('fes-result');
+
+  if(!festivoNome){
+    res.innerHTML=`<div class="alert alert-green">✅ Il ${fd(ds)} (${GIORNI_NOMI[giorno]||giorno}) non è un giorno festivo. Nessun condominio da recuperare.</div>`;
+    return;
+  }
+
+  // Find condomini scheduled on this day
+  const daRecuperare=DB.condomini.filter(c=>c.giorni&&c.giorni.includes(giorno));
+  
+  if(!daRecuperare.length){
+    res.innerHTML=`<div class="alert alert-warn">⚠️ ${festivoNome} — ${fd(ds)}<br>Nessun condominio programmato per ${GIORNI_NOMI[giorno]||giorno}.</div>`;
+    return;
+  }
+
+  const freqColors={'2sett':'#e2e8f0','1sett':'#f87171','2mese':'#60a5fa','1mese':'#4ade80','3sett':'#c084fc'};
+  let html=`<div class="alert alert-warn" style="margin-bottom:16px">⚠️ <b>${festivoNome}</b> — ${fd(ds)} (${GIORNI_NOMI[giorno]||giorno})<br>
+    <b>${daRecuperare.length} condomini</b> vanno recuperati in un altro giorno!</div>`;
+  
+  html+=`<div style="font-size:12px;color:var(--text2);margin-bottom:10px">Condomini programmati il ${GIORNI_NOMI[giorno]||giorno}:</div>`;
+  
+  daRecuperare.forEach(c=>{
+    const d2=dipById(c.dipId);
+    const fc=freqColors[c.freq]||'#888';
+    const fi=freqInfo[c.freq]||{label:c.freq};
+    html+=`<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:12px;background:var(--surface2);border:1px solid var(--border);border-left:4px solid ${fc};border-radius:8px;margin-bottom:8px">
+      <div>
+        <div style="font-weight:700;font-size:13px">${c.nome}</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:2px">📍 ${c.ind}</div>
+        ${c.amm?`<div style="font-size:12px;color:var(--text2)">🏛️ ${c.amm}${c.tel?' · '+c.tel:''}</div>`:''}
+        ${d2?`<div style="font-size:12px;color:var(--text2)">👤 ${d2.nome}</div>`:''}
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700">
+          <span style="width:8px;height:8px;border-radius:50%;background:${fc};display:inline-block"></span>${fi.label}
+        </span>
+      </div>
+    </div>`;
+  });
+  res.innerHTML=html;
+}
+
+function stampaFestivi(){
+  const ds=document.getElementById('fes-data').value;
+  const content=document.getElementById('fes-result').innerHTML;
+  if(!content){alert('Prima clicca su Controlla');return;}
+  const w=window.open('','_blank');
+  w.document.write(`<html><head><title>Condomini Festivo ${fd(ds)}</title><style>body{font-family:sans-serif;padding:20px;color:#111}h2{margin-bottom:16px}.item{border-left:4px solid #ccc;padding:10px;margin-bottom:8px;background:#f5f5f5}.item b{display:block;font-size:14px}.item span{font-size:12px;color:#666}</style></head><body><h2>Condomini da recuperare — ${fd(ds)}</h2>`);
+  DB.condomini.filter(c=>{if(!ds)return false;const d=new Date(ds);const giorno=GIORNI_MAP[d.getDay()];return c.giorni&&c.giorni.includes(giorno);}).forEach(c=>{
+    const d2=dipById(c.dipId);
+    w.document.write(`<div class="item"><b>${c.nome}</b><span>📍 ${c.ind}</span><br><span>👤 ${d2?d2.nome:'—'} · ${c.amm||'—'}</span></div>`);
+  });
+  w.document.write('</body></html>');w.print();
+}
+
+// ══════════════════════════════════════
+//  AUTOCOMPLETE
+// ══════════════════════════════════════
+function ac(input,listId){
+  const v=input.value.toLowerCase();const list=document.getElementById(listId);
+  if(!v){list.style.display='none';return;}
+  const m=DB.dipendenti.filter(d=>d.nome.toLowerCase().includes(v));
+  if(!m.length){list.style.display='none';return;}
+  list.style.display='block';
+  list.innerHTML=m.map(d=>`<div class="ac-item" onclick="selAc('${d.nome}',${d.id},'${listId}','${input.id}')">${d.nome}</div>`).join('');
+}
+function selAc(nome,id,listId,inputId){
+  document.getElementById(listId).style.display='none';
+  if(inputId==='l-dip-in'){if(!lavDipSel.includes(id)){lavDipSel.push(id);renderLavTags();}document.getElementById(inputId).value='';}
+  else document.getElementById(inputId).value=nome;
+}
+document.addEventListener('click',e=>{document.querySelectorAll('.ac-list').forEach(l=>{if(!l.contains(e.target))l.style.display='none';});});
+
+// ══════════════════════════════════════
+//  MODAL UTILS
+// ══════════════════════════════════════
+function openM(id){document.getElementById(id).style.display='flex';}
+function closeM(id){document.getElementById(id).style.display='none';}
+function closeOut(e,id){if(e.target.id===id)closeM(id);}
+
+// ══════════════════════════════════════
+//  SIDEBAR MOBILE
+// ══════════════════════════════════════
+function toggleSidebar(){
+  const s=document.getElementById('sidebar');const o=document.getElementById('overlay');
+  s.classList.toggle('open');o.classList.toggle('open');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+// ══════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════
+function dipById(id){return DB.dipendenti.find(d=>d.id===parseInt(id));}
+function toDS(d){return d.toISOString().split('T')[0];}
+function fd(s){if(!s)return'—';const[y,m,g]=s.split('-');return`${g}/${m}/${y}`;}
+function oreL(ore){const h=Math.floor(ore);const m=Math.round((ore-h)*60);return`${h}h${m?m+'m':''}`;}
+function settimana(d){const day=d.getDay();const diff=d.getDate()-(day===0?6:day-1);const lun=new Date(d);lun.setDate(diff);lun.setHours(0,0,0,0);const dom=new Date(lun);dom.setDate(dom.getDate()+6);return{lun:toDS(lun),dom:toDS(dom)};}
+function escH(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');}
+</script>
+</body>
+</html>
